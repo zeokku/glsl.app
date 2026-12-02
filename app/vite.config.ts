@@ -42,8 +42,9 @@ export default defineConfig(({ command }) => ({
     }),
     // false &&
     pwa({
-      // @ts-expect-error
-      filename: `sw-${Math.floor(new Date() / 1000).toString(32)}.js`,
+      // @note don't change name, as browser would fetch previous service worker, disable caching on cloudflare instead
+      // filename: `sw-${Math.floor(new Date() / 1000).toString(32)}.js`,
+      filename: "sw.js",
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // @note use slash, because default is /index.html which is incorrect since we use /index.php
@@ -112,7 +113,7 @@ export default defineConfig(({ command }) => ({
       name: "html:index-meta-php",
       async transformIndexHtml(html) {
         return (
-          '<? require "seo-header.php" ?>' +
+          '<?php require "seo-header.php" ?>' +
           html
             .replaceAll("%title", "<?=$title?>")
             .replaceAll("%desc", "<?=$desc?>")

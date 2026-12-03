@@ -13,6 +13,9 @@ const uniformsPane = new Pane({
   title: "UNIFORMS",
 });
 
+// @note shown by the first controller, `PaneConfig` has no `hidden` option
+uniformsPane.hidden = true;
+
 /**
  * Drag the floating pane by its title. A plain click on the title still collapses/expands it.
  */
@@ -178,6 +181,11 @@ export const beginUniformControllers = () => {
     for (const { binding } of uniformsState.values()) binding.dispose();
     uniformsState.clear();
   }
+
+  // @note controllers of uniforms missing from the new program are kept (with their values) but hidden,
+  // active ones are recreated visible by `addUniformController`
+  for (const { binding } of uniformsState.values()) binding.hidden = true;
+  uniformsPane.hidden = true;
 };
 
 /**
@@ -248,6 +256,7 @@ export const addUniformController = (label: string, type: number, setter: Unifor
   binding.element.title = meta?.description ?? "";
 
   uniformsState.set(label, { type, setter, binding, target, metaKey, generation });
+  uniformsPane.hidden = false;
 
   // @note linking resets uniforms to 0, so upload restored/default value right away
   setter(toUniformArgs(value));

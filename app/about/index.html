@@ -34,11 +34,14 @@
 
     <!-- @note app theme and fonts, compiled by vite -->
     <link rel="stylesheet" href="/src/about-page.less" />
-    <!-- @note mouse following glow -->
+    <!-- @note mouse following glow, star count, webgl background -->
     <script type="module" src="/src/about-page.ts"></script>
   </head>
 
   <body>
+    <!-- @note drawn by about-background.ts -->
+    <canvas class="background" aria-hidden="true"></canvas>
+
     <article class="page">
       <div class="hero">
         <header class="intro card">

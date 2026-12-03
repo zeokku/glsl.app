@@ -6,6 +6,14 @@ interface ImportMetaEnv {
   APP_GQL_ENDPOINT: string;
 }
 
+/**
+ * Minified shader source, see `plugins/glslMinify.ts`
+ */
+declare module "*?minify" {
+  const source: string;
+  export default source;
+}
+
 declare module "octicons:*" {
   import { Component } from "vue";
   export default Component;

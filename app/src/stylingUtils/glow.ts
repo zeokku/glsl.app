@@ -18,6 +18,21 @@ let cache = new Map<
 >();
 
 /**
+ * Summed scroll offset of the element's ancestors, including the document (<html>)
+ */
+const ancestorsScroll = (el: HTMLElement) => {
+  let x = 0;
+  let y = 0;
+
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    x += parent.scrollLeft;
+    y += parent.scrollTop;
+  }
+
+  return { x, y };
+};
+
+/**
  * Store bounding rectangle and computed glow radius
  * @param el
  * @returns
@@ -27,9 +42,9 @@ const updateCache = (el: HTMLElement) => {
   // @note value is in rem units
   const gr = parseFloat(getComputedStyle(el).getPropertyValue("--gr")) * 16;
 
-  // @note document coordinates, so the cache stays valid on pages with a scrolling document (e.g. /about/).
-  // the app's document never scrolls, so it's 0 there
-  const { scrollX: dx, scrollY: dy } = window;
+  // @note unscrolled coordinates, so the cache stays valid when the element's scroller is scrolled
+  // (the pointer is offset by the scroll instead, see `sx`/`sy`), e.g. body on /about/ or a modal's list
+  const { x: dx, y: dy } = ancestorsScroll(el);
 
   const cacheItem = {
     bbox: { left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy, width, height },

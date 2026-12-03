@@ -1,5 +1,6 @@
 // @note script of the static /about/ page (about/index.html)
 import { initGlowElements } from "@/stylingUtils/glow";
+import "@/about-background";
 
 /**
  * Reads the setting directly: importing `@/settings` would also run storage migrations on this page

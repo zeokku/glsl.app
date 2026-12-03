@@ -7,6 +7,7 @@ import VueMacros from "vue-macros/vite";
 import Inspect from "vite-plugin-inspect";
 import { octiconsPlugin } from "./plugins/octicons";
 import { aboutPagePlugin } from "./plugins/aboutPage";
+import { glslMinifyPlugin } from "./plugins/glslMinify";
 import svg from "vite-svg-loader";
 
 import { minify as minifyHtml } from "html-minifier-terser";
@@ -90,6 +91,8 @@ export default defineConfig(({ command }) => ({
     octiconsPlugin(),
 
     aboutPagePlugin(__dirname),
+
+    glslMinifyPlugin(),
 
     svg({
       svgo: true,

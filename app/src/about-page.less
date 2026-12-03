@@ -3,14 +3,18 @@
 @import "./styles/utils.less";
 @import "./styles/changelog.less";
 
-// @note style.less locks page scroll for the app layout
-html,
-body {
-  height: auto;
+// @note the document doesn't scroll (html and body are 100% high from style.less), body does.
+// mobile browsers hide their toolbar only when the document scrolls, so the viewport and the framed background stay fixed
+html {
+  overflow: hidden;
 }
 
-html {
-  overflow: auto;
+body {
+  overflow: hidden auto;
+
+  box-sizing: border-box;
+  // @note no top padding: the hero centers the intro card in the first screen
+  padding: 0 1rem clamp(2rem, 8vh, 6rem);
 
   // @note smooth scroll to anchors (e.g. the "Changelog" button), respects scroll-margin of headings
   @media (prefers-reduced-motion: no-preference) {
@@ -18,16 +22,25 @@ html {
   }
 }
 
-body {
-  overflow: visible;
+// @note webgl background (about-background.ts) framed inside the viewport, behind the page, the cards blur it
+.background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
 
-  box-sizing: border-box;
-  // @note no top padding: the hero centers the intro card in the first screen
-  padding: 0 1rem clamp(2rem, 8vh, 6rem);
+  display: block;
+  width: calc(100% - 2rem);
+  height: calc(100% - 2rem);
+
+  margin: 1rem;
+  border-radius: 1rem;
+
+  pointer-events: none;
 }
 
-// @note intro card centered in the first viewport.
-// svh: stable on mobile (doesn't jump when the browser toolbar hides), the card can still grow taller than the screen
+// @note intro card centered in the first viewport, the card can still grow taller than the screen.
+// svh: the viewport with the mobile browser toolbar shown, which never hides here (vh would be the larger one)
 .hero {
   display: grid;
   align-content: center;

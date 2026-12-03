@@ -23,6 +23,8 @@ fullscreen: Fullscreen
 donate: Donate
 info: Info
 changelog: Changelog
+# opens the built-in tutorial shader in the editor
+tutorial: Tutorial
 
 loading: Loading
 

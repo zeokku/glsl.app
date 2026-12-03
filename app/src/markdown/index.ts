@@ -16,8 +16,6 @@ export const md = (raw: string) => {
             return `<h${l}>${title}</h${l}>`;
           })
           .replace(/- [^]+/, list => {
-            console.log("list =", list);
-
             let formatList = (source: string) =>
               "<ul>" +
               source

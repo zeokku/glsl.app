@@ -194,6 +194,23 @@ body {
     }
   }
 
+  // @note star count in the GitHub button
+  .stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+
+    // @note GitHub's star yellow
+    svg {
+      color: #e3b341;
+    }
+
+    // @note display above would override the hidden attribute
+    &[hidden] {
+      display: none;
+    }
+  }
+
   .primary {
     background-color: rgba(var(--accent-rgb), 0.3);
     border-color: rgba(var(--accent-rgb), 0.7);

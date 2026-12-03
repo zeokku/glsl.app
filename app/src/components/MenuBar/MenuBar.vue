@@ -66,6 +66,10 @@ menu.menu(ref="menu", style="overflow: visible")
             Log
             | {{ t("changelog") }}
         li
+          Button(@click="onTutorialClick")
+            tutorial-icon
+            | {{ t("tutorial") }}
+        li
           //- @note discord blurple color
           Button(style="--accent-rgb: 88, 101, 242", @click="onDiscordClick")
             //- @todo use discord color, override css vars O_O !!!
@@ -102,6 +106,7 @@ import Heart from "octicons:heart";
 import Discord from "+/icons/discord.vue";
 import Github from "+/icons/github.vue";
 import Log from "octicons:log";
+import TutorialIcon from "octicons:checklist";
 import BackupIcon from "octicons:package-dependents";
 
 import Modal from "+/Modal.vue";
@@ -116,6 +121,7 @@ import DonateModal from "+/DonateModal/Index.vue";
 import ChangelogModal from "+/ChangelogModal/Index.vue";
 
 import minShader from "@/min.frag?raw";
+import defaultShader from "@/default.frag?raw";
 
 import { useToast } from "@/composition/useToast";
 
@@ -288,6 +294,20 @@ const onChangelogClick = (e: MouseEvent) => {
 
   modalVisible = true;
   currentModalComponent = ChangelogModal;
+};
+
+const onTutorialClick = async () => {
+  const { getModel, processIncludes, compileShader } = await import("@/editor");
+
+  currentShader.value = await updateShader({
+    name: "Tutorial Shader",
+    code: defaultShader,
+  });
+
+  const model = getModel();
+  model.setValue(currentShader.value.code);
+
+  compileShader(await processIncludes(model.getLinesContent()));
 };
 
 //#region show changelog when version updates

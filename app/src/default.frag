@@ -19,6 +19,25 @@ uniform vec4 u_mouse;
 // @note You can drag'n'drop images and videos right into the editor and access them from this texture array
 uniform sampler2D u_textures[16];
 
+/**
+ * Coordinate rotation
+ * @min 0
+ * @max 6.283185
+ * @step 0.1
+ */
+uniform float u_rotate;
+
+/**
+ * Background color
+ * @default 0.071, 0.071, 0.071
+ */
+uniform vec3 u_background;
+
+/**
+ * @max 1
+ * @min -1
+ */
+uniform vec2 u_offset;
 
 // @note You can include other chunks of code, double quotes are used for absolute HTTP links or relative paths
 #include "https://raw.githubusercontent.com/stegu/psrdnoise/main/src/psrdnoise2.glsl"
@@ -31,6 +50,12 @@ uniform sampler2D u_textures[16];
 // The regions are also foldable
 #pragma region rotate
 
+// @note You can add description not only for function itself but also for its parameters
+/**
+ * Rotate vector
+ * @param v Vector
+ * @param a Angle
+ */
 vec2 rot(vec2 v, float a){
     // @note You can format code by Shift+Alt+F
     // If you want to preserve formatting somewhere, add //prettier-ignore comment before the code like here below:
@@ -44,12 +69,16 @@ vec2 rot(vec2 v, float a){
 #pragma endregion
 
 void main(){
+    // @note Adding description to variables
+    /**
+     * Square units
+     */
     vec2 st = uv * vec2(u_resolution.x / u_resolution.y, 1.);
     // @note You can tweak float and vec values.
     // Try to right click on 4, choose "Tweak Value" (or use a shortcut)
-    st = rot(st, -PI / 4.);
+    st = rot(st, -PI / 4.000 + u_rotate) + u_offset;
 
-    // Normalize mouse coordinates
+    /** Normalized mouse coordinates */
     vec2 mouse = u_mouse.xy / u_resolution;
 
     vec2 gradient;
@@ -61,9 +90,9 @@ void main(){
 
     out_color = vec4(
         mix(
+            u_background,
             // @note vec3 and vec4 with normalized values are recognized as colors, 
             // so you can use a color picker to tweak the values
-            vec3(0.071, 0.071, 0.071), // rgb(18, 18, 18)
             vec3(0.561, 0.380, 0.682), // rgb(143, 96, 173)
             // @todo Try to experiment with functions. How about bounceInOut?
             bounceOut(lines * 0.5 + 0.5)

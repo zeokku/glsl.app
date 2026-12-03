@@ -1,29 +1,25 @@
-## Version 1.6 `03 Dec 2026`
+## Version 1.6 `04 Dec 2026`
 
 ### Features
 
-- Custom uniforms: besides the built-in ones, you can now declare your own `float`, `vec2`, `vec3`, `vec4` and `bool` uniforms and tweak them in the floating `Uniforms` pane. Colors get a color picker (guessed by the uniform name or set with `@color`). Drag the pane by its title
+- Custom uniforms: besides the built-in ones, you can now declare your own `float`, `vec2`, `vec3`, `vec4` and `bool` uniforms and tweak them in the floating `Uniforms` pane. The pane can be dragged around with its header. Colors get a color picker (guessed by the uniform name or set with `@color`). Drag the pane by its title
 - New setting `"Expand vector and color uniforms by default"`. Initially uniform controls are collapsed (2D point handles, color picker), with this setting they will be shown right away.
-
-### Doc Comments
-
-Uniforms and functions can be documented with JSDoc-like `/** */` comments. Descriptions are shown in hovers, autocompletion and parameter hints, while tags configure uniform controls:
-
-<pre><code>/**
- * Background color
- * @default 0.1, 0.2, 0.3
- * @color
- */
+  <video src="/media/uniforms_update.webm" autoplay loop muted playsinline style="aspect-ratio: 1200/548; max-width: 100%;"></video>
+- Uniforms and functions can be documented with JSDoc-like `/** */` comments. Descriptions are shown in hovers, autocompletion and parameter hints, while tags configure uniform controls:
+  <pre><code>/**
+* Background color
+* @default 0.1, 0.2, 0.3
+* @color
+*/
 uniform vec3 u_background;</code></pre>
-
 - `@default`: initial value, one number per component (`true` or `false` for `bool`)
 - `@min`, `@max`, `@step`: value limits, a `float` with both `@min` and `@max` becomes a slider
 - `@color`, `@vector`: force a color picker or a vector control
 - `@param`: function parameter description
-
 - Tags autocompletion: type `@` or press <kbd><kbd>Ctrl</kbd>+<kbd>Space</kbd></kbd> inside a doc comment
-- `/**` is closed automatically and <kbd><kbd>Enter</kbd></kbd> continues the comment with `*`
+- `/**` is closed automatically and <kbd><kbd>Enter</kbd></kbd> continues the comment with&nbsp;`*`
 - Invalid tag values are highlighted with warnings
+- Tutorial shader is now available under `"Info"` -> `"Tutorial"`.
 
 ### Fixes
 

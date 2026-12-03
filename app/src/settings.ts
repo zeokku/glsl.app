@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   npmPackageProvider: "https://www.unpkg.com/",
   cachePackages: false,
   manualRecompilation: false,
+  uniformsExpanded: false,
   lang: (new URLSearchParams(location.search).get("lang") ?? navigator.language).split("-")[0],
 };
 

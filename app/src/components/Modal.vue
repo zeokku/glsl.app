@@ -71,7 +71,8 @@ onUnmounted(() => {
 
   position: fixed;
   top: 0;
-  z-index: 10;
+  // @note above uniforms pane (.tp-dfwv in App.vue, 10001) and monaco widgets
+  z-index: 10002;
 
   width: 100%;
   height: 100%;

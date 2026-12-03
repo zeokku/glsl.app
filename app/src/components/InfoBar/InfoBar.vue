@@ -66,22 +66,20 @@ onMounted(() => {
       container: fpsPaneContainer!,
     });
 
-    let monitor = fpsPane.addMonitor(canvasFps, "value", { view: "graph", min: 20, max: 70 });
+    let monitor = fpsPane.addBinding(canvasFps, "value", {
+      view: "graph",
+      readonly: true,
+      min: 20,
+      max: 70,
+      // @note graph height = --tp-container-unit-size * rows, unit size is set in css (.fps-graph)
+      rows: 1,
+    });
 
-    monitor.controller_.view.labelElement.style.display = "none";
+    console.log("fps monitor", monitor);
 
-    let containerStyle = fpsPaneContainer!.style;
+    const fpsMonitorView = monitor.controller.view;
 
-    // til: var() can have a fallback value O_O
-
-    // @note customizing tweakpane
-    // @todo for some reason Object.assign doesn't work? or it only works if the property was defined in stylesheet?
-    containerStyle.setProperty("--tp-container-horizontal-padding", "0");
-    containerStyle.setProperty("--tp-container-vertical-padding", "0");
-    // @note label's color uses bg color... so intead of transparent use bg color, so text is visible
-    containerStyle.setProperty("--tp-base-background-color", "var(--bg)");
-    containerStyle.setProperty("--tp-monitor-background-color", "transparent");
-    containerStyle.setProperty("--tp-blade-unit-size", "0.5rem");
+    fpsMonitorView.labelElement.style.display = "none";
   });
 });
 
@@ -138,6 +136,13 @@ window.addEventListener("dragenter", (e: DragEvent) => {
 
 .fps-graph {
   width: 10rem;
+
+  // @note per-pane overrides of the global tweakpane theme (App.vue)
+  // @note tweakpane sets inline `height: calc(var(--cnt-usz) * rows)` on svg.tp-grlv_g
+  --tp-container-unit-size: 1.5rem;
+  --tp-container-horizontal-padding: 0;
+  --tp-container-vertical-padding: 0;
+  --tp-monitor-background-color: transparent;
 
   :global(.tp-lblv_v) {
     max-width: 100%;

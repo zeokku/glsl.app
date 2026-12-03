@@ -30,6 +30,7 @@ import type {
   LocationInfo,
   Scope,
   AstNode,
+  FullySpecifiedTypeNode,
 } from "@shaderfrog/glsl-parser/ast";
 import { generate } from "@shaderfrog/glsl-parser";
 import { parse } from "@/parseGlsl";
@@ -74,6 +75,7 @@ import { updateFragment } from "./gl/glContext";
 import { glInitialization } from "./components/Canvas.vue";
 import { isManualRecompilation } from "./components/InfoBar/InfoBar.vue";
 import { capitalize } from "./utils/stringUtils";
+import { additionalUniformDefinitionsData } from "./uniformController";
 
 export { processIncludes };
 export { dependencyRegex } from "@/processIncludes";
@@ -1769,20 +1771,8 @@ export const init = (container: HTMLElement) => {
   // });
 
   {
-    // @todo move to :root
-    const createWidgetElement = () => {
-      let el = document.createElement("div");
-      let { style } = el;
-      style.setProperty("--tp-base-background-color", "var(--bg)");
-      style.setProperty("--tp-button-background-color", "transparent");
-      style.setProperty("--tp-button-background-color-hover", "rgba(var(--accent-rgb), 0.3)");
-      style.setProperty("--tp-button-background-color-active", "rgba(var(--accent-rgb), 0.7)");
-      style.setProperty("--tp-button-background-color-focus", "transparent");
-      style.setProperty("--tp-button-foreground-color", "white");
-      style.setProperty("--tp-font-family", "Aileron");
-
-      return el;
-    };
+    // @note tweakpane theme is global, see `--tp-*` vars in App.vue
+    const createWidgetElement = () => document.createElement("div");
 
     const widgetId = "app.widget.tweak";
 
@@ -1887,7 +1877,7 @@ export const init = (container: HTMLElement) => {
                 let prevValue = value;
 
                 let input = pane
-                  .addInput({ vec }, "vec", {
+                  .addBinding({ vec }, "vec", {
                     picker: "inline",
                     expanded: true,
                     // x: { step, min },
@@ -1943,7 +1933,7 @@ export const init = (container: HTMLElement) => {
                     prevValue = text;
                   });
 
-                input.controller_.view.labelElement.style.display = "none";
+                input.controller.view.labelElement.style.display = "none";
               });
 
               return container;
@@ -2016,7 +2006,7 @@ export const init = (container: HTMLElement) => {
 
                 // @note push to undo stack current value
                 let input = pane
-                  .addInput({ number }, "number", { step })
+                  .addBinding({ number }, "number", { step })
                   .on("change", ({ last, value }) => {
                     // don't add a dot to integers
                     let text = step ? value.toString() : value.toFixed(3);
@@ -2066,7 +2056,7 @@ export const init = (container: HTMLElement) => {
                     prevValue = text;
                   });
 
-                input.controller_.view.labelElement.style.display = "none";
+                input.controller.view.labelElement.style.display = "none";
               });
 
               return container;
@@ -2455,11 +2445,17 @@ export const init = (container: HTMLElement) => {
 
         console.timeEnd("parsed-model");
 
+        if (import.meta.env.DEV) {
+          console.log("Shader AST", editorAst);
+        }
+
         // @note clear everything ONLY AFTER everything was parsed successfully
         // so we don't lose stuff while typing
         dynamicFunctionDefinitionsData.clear();
         dynamicDefinitionsData.length = 0;
         semanticTokensData.length = 0;
+
+        additionalUniformDefinitionsData.clear();
 
         //#region process functions from includes
         // @note do it separately because we don't need location data for semantic tokens inside includes, so we keep only name and definition
@@ -2756,6 +2752,21 @@ export const init = (container: HTMLElement) => {
               } satisfies VarConstDefinition;
 
               dynamicDefinitionsData.push(def);
+
+              if (qualifiers.includes("uniform") && !(name in editorBuiltins)) {
+                additionalUniformDefinitionsData.set(
+                  name,
+                  binding
+
+                  // (
+                  //   (
+                  //     c.initializer as {
+                  //       specified_type: FullySpecifiedTypeNode;
+                  //     }
+                  //   ).specified_type.specifier.specifier as KeywordNode
+                  // ).token
+                );
+              }
             }
           }
 
@@ -2814,6 +2825,9 @@ export const init = (container: HTMLElement) => {
               });
           }
         }
+
+        console.log("additionalUniformDefinitionsData", additionalUniformDefinitionsData);
+
         //#endregion
 
         //#region process scoped vars/consts

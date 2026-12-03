@@ -80,6 +80,7 @@ select-value: Select value
 print-width: Print width
 tab-size: Tab size
 offline-link: Use offline method for generating shareable links
+uniforms-expanded: Expand vector and color uniforms by default
 npm: NPM Modules Provider
 cache: Cache modules on local storage
 cache-tip: (Offline usage)

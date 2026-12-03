@@ -1,4 +1,5 @@
 import defaultVertexShaderCode from "@/default.vert?raw";
+import { addUniformController } from "@/uniformController";
 
 export let canvasFps = { value: 60 };
 const setFps = (v: number) => (canvasFps.value = v);
@@ -150,6 +151,51 @@ export const updateFragment = (source: string) => {
   let timeUniformLocation = gl.getUniformLocation(program, "u_time");
   let mouseUniformLocation = gl.getUniformLocation(program, "u_mouse");
   let textureArrayUniformLocation = gl.getUniformLocation(program, "u_textures");
+
+  //#endregion
+
+  //#region other uniforms
+  const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+
+  console.log("shared numUniforms", numUniforms);
+
+  for (let i = 0; i < numUniforms; i++) {
+    const activeInfo = gl.getActiveUniform(program, i)!;
+    const name = activeInfo.name;
+    const type = activeInfo.type;
+    const size = activeInfo.size;
+
+    if (["u_resolution", "u_time", "u_mouse", "u_textures"].includes(name)) continue;
+
+    const location = gl.getUniformLocation(program, name)!;
+
+    addUniformController(name, type, v => {
+      gl.useProgram(program);
+
+      switch (type) {
+        case gl.FLOAT: {
+          gl.uniform1fv(location, v);
+          break;
+        }
+        case gl.FLOAT_VEC2: {
+          gl.uniform2fv(location, v);
+          break;
+        }
+        case gl.FLOAT_VEC3: {
+          gl.uniform3fv(location, v);
+          break;
+        }
+        case gl.FLOAT_VEC4: {
+          gl.uniform4fv(location, v);
+          break;
+        }
+        case gl.BOOL: {
+          gl.uniform1iv(location, v);
+          break;
+        }
+      }
+    });
+  }
 
   //#endregion
 

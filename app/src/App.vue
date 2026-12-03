@@ -329,12 +329,6 @@ if (matchMedia("(hover:hover)").matches && getSetting("glowUi")) {
 </style>
 
 <style lang="less">
-:root {
-  font-family:
-    Open sans,
-    sans-serif;
-}
-
 #app {
   display: flex;
   flex-flow: column;
@@ -457,7 +451,8 @@ input[type="checkbox"] {
   --shade: rgb(var(--shade-rgb));
 
   // @note shade is 50% transparent at center
-  @shade-solid-c: (193 + 255) / 2;
+  // @note whole expression in parens: LESS 4 math mode only evaluates division inside parens
+  @shade-solid-c: ((193 + 255) / 2);
   --shade-solid: rgb(@shade-solid-c, @shade-solid-c, @shade-solid-c);
 
   // main border color
@@ -513,6 +508,76 @@ code {
 
 svg {
   fill: currentColor;
+}
+
+// #region tweakpane theme
+// @see https://tweakpane.github.io/docs/theming/
+// @note tweakpane maps these to its internal vars on `.tp-rotv` (e.g. `--bs-bg: var(--tp-base-background-color, ...)`),
+// so declaring them on :root themes every pane. Per-pane tweaks: set `--tp-*` on the pane container.
+// @note var() inside unregistered custom props is resolved here on :root, so a local `--accent-rgb` override
+// on some ancestor won't reach the pane. Override the `--tp-*` var itself in that case.
+:root {
+  --tp-base-background-color: var(--bg);
+  --tp-base-shadow-color: rgba(0, 0, 0, 0.2);
+  --tp-base-font-family: Aileron, sans-serif;
+
+  --tp-button-background-color: transparent;
+  --tp-button-background-color-hover: rgba(var(--accent-rgb), 0.3);
+  --tp-button-background-color-focus: rgba(var(--accent-rgb), 0.3);
+  --tp-button-background-color-active: rgba(var(--accent-rgb), 0.7);
+  --tp-button-foreground-color: white;
+
+  --tp-container-background-color: rgba(var(--border-rgb), 0.1);
+  --tp-container-background-color-hover: rgba(var(--border-rgb), 0.15);
+  --tp-container-background-color-focus: rgba(var(--border-rgb), 0.2);
+  --tp-container-background-color-active: rgba(var(--border-rgb), 0.25);
+  --tp-container-foreground-color: var(--shade);
+
+  --tp-input-background-color: rgba(var(--border-rgb), 0.1);
+  --tp-input-background-color-hover: rgba(var(--border-rgb), 0.15);
+  --tp-input-background-color-focus: rgba(var(--accent-rgb), 0.2);
+  --tp-input-background-color-active: rgba(var(--accent-rgb), 0.3);
+  --tp-input-foreground-color: var(--shade-solid);
+
+  --tp-label-foreground-color: rgba(var(--shade-rgb), 0.7);
+
+  --tp-monitor-background-color: rgba(0, 0, 0, 0.2);
+  --tp-monitor-foreground-color: rgba(var(--shade-rgb), 0.7);
+
+  --tp-groove-foreground-color: var(--border);
+
+  // @note row/button/input height, default 20px for 11px font, scaled up for 1rem font below
+  --tp-container-unit-size: 1.5rem;
+  // @note value column width, default 160px
+  --tp-blade-value-width: 14rem;
+}
+
+// @note tweakpane injects its <style> at the end of <head> on first Pane creation,
+// so overrides of its hardcoded rules need higher specificity than its single-class selectors
+
+// @note hardcoded `.tp-rotv { font-size: 11px }`, no var for it
+:root .tp-rotv {
+  font-size: 1rem;
+}
+
+// @note floating wrapper used when Pane has no `container` (uniforms pane), hardcoded 256px
+:root .tp-dfwv {
+  width: 24rem;
+
+  // @note above canvas (8) and monaco widgets (hover 50, quick input 2550, overlay message 10000;
+  // editor has no stacking context), below modals (10002) and toast (10003)
+  z-index: 10001;
+}
+
+// @note root pane title (only the uniforms pane has a title), reset to `font-weight: inherit` by tweakpane
+:root .tp-rotv_b {
+  font-weight: 700;
+}
+
+// @note binding labels (uniform names etc.) in monospace, pane/folder titles keep base font.
+// tweakpane doesn't set font-family on labels (inherited from .tp-rotv), so no specificity fight
+.tp-lblv_l {
+  font-family: monospace;
 }
 
 // @note add a transition for tweakpane button

@@ -19,7 +19,8 @@ defineProps<{
 
 .toast-wrap {
   position: fixed;
-  z-index: 11;
+  // @note above modals (10002)
+  z-index: 10003;
   bottom: 0;
 
   width: 100%;

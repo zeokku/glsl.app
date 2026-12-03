@@ -6,6 +6,7 @@ import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite";
 import VueMacros from "vue-macros/vite";
 import Inspect from "vite-plugin-inspect";
 import { octiconsPlugin } from "./plugins/octicons";
+import { aboutPagePlugin } from "./plugins/aboutPage";
 import svg from "vite-svg-loader";
 
 import { minify as minifyHtml } from "html-minifier-terser";
@@ -88,6 +89,8 @@ export default defineConfig(({ command }) => ({
 
     octiconsPlugin(),
 
+    aboutPagePlugin(__dirname),
+
     svg({
       svgo: true,
       defaultImport: "component",
@@ -114,7 +117,10 @@ export default defineConfig(({ command }) => ({
 
     command === "build" && {
       name: "html:index-meta-php",
-      async transformIndexHtml(html) {
+      async transformIndexHtml(html, { filename }) {
+        // @note only the app page is served via php, static pages (e.g. /about/) are plain html
+        if (resolve(filename) !== resolve(__dirname, "index.html")) return html;
+
         return (
           '<?php require "seo-header.php" ?>' +
           html
@@ -206,9 +212,13 @@ export default defineConfig(({ command }) => ({
       },
     },
 
-    // rollupOptions: {
-    //   input: "index.html",
-    // },
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "index.html"),
+        // @note static SEO page, see plugins/aboutPage.ts
+        about: resolve(__dirname, "about/index.html"),
+      },
+    },
   },
 
   envPrefix: ["VITE_", "APP_"],

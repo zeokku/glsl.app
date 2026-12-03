@@ -1,3 +1,38 @@
+// @note translucent blurred surface of modal windows, also used by static pages
+.glass-surface() {
+  background-color: rgba(var(--bg-rgb), 0.5);
+
+  @filter: blur(10px) opacity(1);
+  -webkit-backdrop-filter: @filter;
+  backdrop-filter: @filter;
+
+  border: var(--border) solid 2px;
+  border-radius: 2rem;
+}
+
+// @note glow following the mouse, `--mx`/`--my` are set by `initGlowElements` (stylingUtils/glow.ts)
+// `--scroll-*` are set on the scrolled ancestor (the document on static pages)
+// @param @sz glow radius
+// @param @alpha glow strength
+.mouse-glow(@sz: 30rem; @alpha: 0.05) {
+  // full size
+  @fsz: (2 * @sz);
+
+  // @note initially hidden
+  // @note negate in a variable: LESS doesn't evaluate `-@fsz` inside custom properties (outputs `- 60rem`)
+  @init: -@fsz;
+  --mx: @init;
+  --my: @init;
+
+  background-image: radial-gradient(circle, rgba(var(--glow-rgb), @alpha), transparent @sz);
+
+  background-size: @fsz @fsz;
+  background-repeat: no-repeat;
+  background-position:
+    calc(var(--mx) - @sz + var(--scroll-x, 0px))
+    calc(var(--my) - @sz + var(--scroll-y, 0px));
+}
+
 .colored-pseudo-svg(@svg-str) {
   // @blog @star
   // e results in a string without quotes

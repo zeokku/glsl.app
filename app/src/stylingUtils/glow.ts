@@ -27,7 +27,14 @@ const updateCache = (el: HTMLElement) => {
   // @note value is in rem units
   const gr = parseFloat(getComputedStyle(el).getPropertyValue("--gr")) * 16;
 
-  const cacheItem = { bbox: { left, top, right, bottom, width, height }, gr };
+  // @note document coordinates, so the cache stays valid on pages with a scrolling document (e.g. /about/).
+  // the app's document never scrolls, so it's 0 there
+  const { scrollX: dx, scrollY: dy } = window;
+
+  const cacheItem = {
+    bbox: { left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy, width, height },
+    gr,
+  };
 
   cache.set(el, cacheItem);
 
@@ -69,6 +76,11 @@ export const initGlowElements = (classNames: string[]) => {
 
   mutationObserver.observe(document.body, { childList: true, subtree: true });
 
+  // @note elements already in the DOM (static pages) are not reported by the mutation observer
+  document.querySelectorAll(selector).forEach(e => {
+    resizeObserver.observe(e, { box: "border-box" });
+  });
+
   const pointer = { x: 0, y: 0 };
 
   window.addEventListener("pointermove", ({ x, y }) => {
@@ -101,22 +113,31 @@ export const initGlowElements = (classNames: string[]) => {
   window.addEventListener(
     "scroll",
     ({ target }) => {
-      const glowList = (target as HTMLElement).querySelectorAll<HTMLElement>(selector);
+      // @note document scroll is dispatched on the document itself, use <html> (inherited by glow elements)
+      const scroller =
+        target instanceof Document ? target.scrollingElement : (target as HTMLElement);
 
-      if (glowList) {
-        const scrollX = (target as HTMLElement).scrollLeft;
-        const scrollY = (target as HTMLElement).scrollTop;
+      if (!(scroller instanceof HTMLElement)) return;
 
-        const style = (target as HTMLElement).style;
+      const glowList = scroller.querySelectorAll<HTMLElement>(selector);
+
+      if (glowList.length) {
+        const scrollX = scroller.scrollLeft;
+        const scrollY = scroller.scrollTop;
+
+        const style = scroller.style;
         style.setProperty("--scroll-x", scrollX + "px");
         style.setProperty("--scroll-y", scrollY + "px");
 
-        glowList.forEach(e =>
-          Object.assign(cache.get(e).bbox, {
+        glowList.forEach(e => {
+          const item = cache.get(e);
+          if (!item) return;
+
+          Object.assign(item.bbox, {
             sx: scrollX,
             sy: scrollY,
-          })
-        );
+          });
+        });
       }
       // (target as HTMLElement).querySelectorAll<HTMLElement>(selector).forEach(el => {
       //   // @note this is still very slow (e.g. in shader library modal)

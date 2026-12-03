@@ -61,7 +61,8 @@ menu.menu(ref="menu", style="overflow: visible")
     transition(name="fade", style="transition-duration: 300ms")
       menu.pop-menu(v-show="isInfoMenuShown", @click="isInfoMenuShown = false", style="right: 0")
         li
-          Button(@click="onChangelogClick")
+          //- @note real link so crawlers find the static /about/ page, regular click opens the modal
+          Button(href="/about/#changelog", @click="onChangelogClick")
             Log
             | {{ t("changelog") }}
         li
@@ -277,8 +278,13 @@ const onGithubClick = () => {
   window.open("https://github.com/zeokku/glsl.app", "_blank");
 };
 
-const onChangelogClick = () => {
+const onChangelogClick = (e: MouseEvent) => {
   gtagEvent("changelog_click");
+
+  // @note let the browser open the page in a new tab/window
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+  e.preventDefault();
 
   modalVisible = true;
   currentModalComponent = ChangelogModal;

@@ -57,6 +57,8 @@ const splitAttrs = $computed(() => {
     box-sizing: border-box;
 
     text-decoration: none;
+    // @note links don't inherit color by default
+    color: inherit;
 
     text-transform: uppercase;
     font-weight: bold;

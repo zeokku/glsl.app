@@ -1,0 +1,207 @@
+// @note styles of the static /about/ page (about/index.html), reusing the app theme
+@import "./style.less";
+@import "./styles/utils.less";
+@import "./styles/changelog.less";
+
+// @note style.less locks page scroll for the app layout
+html,
+body {
+  height: auto;
+}
+
+html {
+  overflow: auto;
+
+  // @note smooth scroll to anchors (e.g. the "Changelog" button), respects scroll-margin of headings
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  overflow: visible;
+
+  box-sizing: border-box;
+  // @note no top padding: the hero centers the intro card in the first screen
+  padding: 0 1rem clamp(2rem, 8vh, 6rem);
+}
+
+// @note intro card centered in the first viewport.
+// svh: stable on mobile (doesn't jump when the browser toolbar hides), the card can still grow taller than the screen
+.hero {
+  display: grid;
+  align-content: center;
+
+  box-sizing: border-box;
+  min-height: 100svh;
+  padding-block: clamp(2rem, 8vh, 6rem);
+}
+
+.page {
+  // @note changelog headings are shifted one level down by plugins/aboutPage.ts,
+  // so versions are nested under the "Changelog" h2
+  .changelog-content(h3; h4);
+
+  --card-padding: clamp(1.25rem, 5vw, 3rem);
+
+  // @note comfortable measure for prose: ~75 characters per line inside the cards.
+  // not `75ch`: 1ch is the width of "0" (0.58em in Aileron), while an average character of the text is 0.446em,
+  // so 75ch fits ~97 characters. 75 * 0.446em ≈ 33.5em
+  --measure: 33.5em;
+  max-width: calc(var(--measure) + 2 * var(--card-padding));
+  margin-inline: auto;
+
+  line-height: 1.6;
+
+  // @note the intro and version cards (base card style for versions comes from the mixin), adds blur and glow
+  .card {
+    .glass-surface();
+    .mouse-glow();
+
+    padding: var(--card-padding);
+
+    @media (width < 650px) {
+      border-radius: 1.25rem;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // @note type scale shifted one step compared to the app (theme.less): h1 is bigger, h(n) looks like h(n-1)
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.25;
+    text-wrap: balance;
+
+    // @note keep headings off the viewport edge when opened by hash (e.g. /about/#changelog)
+    scroll-margin-top: 2rem;
+  }
+
+  h1 {
+    font-size: 2em;
+    margin-block: 0 0.75em;
+  }
+
+  .logo {
+    width: auto;
+    height: 1.25em;
+
+    margin-inline-end: 0.4em;
+    vertical-align: -0.25em;
+
+    border-radius: 0.3em;
+  }
+
+  h2 {
+    font-size: 1.5em;
+    // @note follows the hero, which already has bottom padding
+    margin-block: 0 1em;
+    // @note align with the card text
+    margin-inline: var(--card-padding);
+  }
+
+  h3 {
+    font-size: 1.2em;
+  }
+
+  h4 {
+    width: fit-content;
+
+    font-size: 1em;
+    font-weight: bold;
+    text-transform: uppercase;
+
+    margin-block: 1.75em 0.5em;
+  }
+
+  p {
+    margin-block: 0 1em;
+    text-wrap: pretty;
+  }
+
+  ul {
+    margin-block: 0 1em;
+    padding-inline-start: 1.25em;
+  }
+
+  li {
+    text-wrap: pretty;
+
+    & + li {
+      margin-top: 0.35em;
+    }
+
+    > ul {
+      margin-block: 0.35em 0;
+    }
+  }
+
+  pre {
+    margin-block: 0 1em;
+    line-height: 1.5;
+  }
+
+  main {
+    max-width: none;
+    margin-top: 0;
+  }
+
+  footer {
+    margin-block: 4em 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    margin-top: 1.5em;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+
+    padding: 0.5em 1.25em;
+
+    color: white;
+    text-decoration: none;
+    line-height: 1.5;
+
+    background-color: transparent;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    transition:
+      background-color 200ms,
+      border-color 200ms;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(var(--glow-rgb), 0.08);
+      border-color: rgba(var(--glow-rgb), 0.3);
+    }
+
+    svg {
+      width: 1em;
+      height: 1em;
+      flex-shrink: 0;
+    }
+  }
+
+  .primary {
+    background-color: rgba(var(--accent-rgb), 0.3);
+    border-color: rgba(var(--accent-rgb), 0.7);
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(var(--accent-rgb), 0.6);
+      border-color: rgba(var(--accent-rgb), 0.7);
+    }
+  }
+}

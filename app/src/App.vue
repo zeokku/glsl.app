@@ -334,29 +334,6 @@ if (matchMedia("(hover:hover)").matches && getSetting("glowUi")) {
   flex-flow: column;
 }
 
-h1,
-h2,
-h3 {
-  text-transform: uppercase;
-  font-weight: bold;
-
-  width: fit-content;
-
-  margin: 0;
-}
-
-h1 {
-  font-size: 1.5em;
-}
-
-h2 {
-  font-size: 1.2em;
-}
-
-h3 {
-  font-size: 1em;
-}
-
 // p {
 //   @note !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! monaco lost \n\n spaces because markdown parsed it into <p> and i set margin to 0!!!
 //   margin: 0;
@@ -445,66 +422,7 @@ input[type="checkbox"] {
   }
 }
 
-:root {
-  // text shade
-  --shade-rgb: 193, 193, 193;
-  --shade: rgb(var(--shade-rgb));
-
-  // @note shade is 50% transparent at center
-  // @note whole expression in parens: LESS 4 math mode only evaluates division inside parens
-  @shade-solid-c: ((193 + 255) / 2);
-  --shade-solid: rgb(@shade-solid-c, @shade-solid-c, @shade-solid-c);
-
-  // main border color
-  --border-rgb: 169, 163, 194;
-  --border: rgba(var(--border-rgb), 0.2);
-
-  // border glow
-  --glow-rgb: 255, 255, 255;
-  --glow: rgba(var(--glow-rgb), 0.3);
-
-  // main bg color
-  --bg-rgb: 10, 1, 24;
-  // --bg-rgb: 35, 0, 6;
-  --bg: rgb(var(--bg-rgb));
-
-  --accent-rgb: 119, 51, 220; // purple
-  // --accent-rgb: 159, 100, 112; // pinkish
-  --accent: rgb(var(--accent-rgb));
-
-  //
-}
-
-::selection {
-  background-color: var(--accent);
-
-  // @note fix selection for gradient texts
-  -webkit-text-fill-color: white;
-  color: white;
-}
-
-::-webkit-scrollbar {
-  background-color: var(--border);
-
-  border-radius: 3px;
-
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-corner {
-  background-color: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: rgba(var(--accent-rgb), 0.5);
-
-  border-radius: 3px;
-}
-
-code {
-  margin-inline: 0.5ch;
-}
+// @note theme vars, headings, selection, scrollbars are in styles/theme.less (shared with static pages)
 
 svg {
   fill: currentColor;

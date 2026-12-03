@@ -54,3 +54,16 @@ export const md = (raw: string) => {
       .join("")
   );
 };
+
+/**
+ * Wraps every part of rendered html that starts with the given heading (up to the next one) into a `<section>`.
+ * Used to render each changelog version as a card
+ * @param html output of `md()`
+ * @param tag heading tag that starts a section
+ * @param attrs raw attributes of the section element, e.g. ` class="card"`
+ */
+export const wrapSections = (html: string, tag = "h2", attrs = "") =>
+  html
+    .split(new RegExp(`(?=<${tag}[\s>])`))
+    .map(part => (part.startsWith(`<${tag}`) ? `<section${attrs}>${part}</section>` : part))
+    .join("");

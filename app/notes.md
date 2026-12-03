@@ -60,7 +60,10 @@ division only inside parens: `(193 + 255) / 2` -> `448 / 2` (invalid css, silent
 
 - custom minimal renderer (`src/markdown/index.ts`): no fenced code blocks (use raw `<pre><code>`), ` - ` anywhere in a list line starts a nested list, `**...**` pairs across a whole block (blocks are separated by blank lines)
 - it normalizes CRLF (`core.autocrlf` checkouts never split into blocks before), escapes html in code spans and doesn't wrap block elements (`<ul>`, `<pre>`, ...) in `<p>`
+- `/about/` is a second vite html entry (`about/index.html`, editor intro + changelog), the changelog is rendered into it at build time by `plugins/aboutPage.ts`. Its html goes through parse5, which rejects invalid html (e.g. unescaped `<$tag>`) that browsers silently accept in the modal
+- every version is wrapped into a `<section>` card by `wrapSections()` (`src/markdown/index.ts`), in the modal and on the page. On the page headings are then shifted one level down (h2 versions -> h3) to nest under the "Changelog" h2, hence `.changelog-content(@version; @section)` params
+- glow (`stylingUtils/glow.ts`) on a page with a scrolling document: bboxes are cached in document coordinates and window scroll sets `--scroll-x/y` on `<html>`, which `.mouse-glow()` adds to the background position
 
 # SEO
 
-- Google renders JS and snippets visible text (menu labels). Anything prerendered into `#app` is replaced on mount, `<noscript>` and hidden text don't help. Use `data-nosnippet` on UI chrome and separate crawlable pages for content
+- Google renders JS and snippets visible text (menu labels). Anything prerendered into `#app` is replaced on mount, `<noscript>` and hidden text don't help. Use `data-nosnippet` on UI chrome and separate crawlable pages for content (e.g. `/about/`)

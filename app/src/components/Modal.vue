@@ -110,28 +110,8 @@ onUnmounted(() => {
 
   box-sizing: border-box;
 
-  // size of the circle
-  @sz: 30rem;
-  // full size
-  @fsz: (2 * @sz);
-
-  @init: -@fsz;
-  --mx: @init;
-  --my: @init;
-
-  background-color: rgba(var(--bg-rgb), 0.5);
-  background-image: radial-gradient(circle, rgba(var(--glow-rgb), 0.05), transparent @sz);
-
-  background-size: @fsz @fsz;
-  background-repeat: no-repeat;
-  background-position: calc(var(--mx) - @sz) calc(var(--my) - @sz);
-
-  @filter: blur(10px) opacity(1);
-  -webkit-backdrop-filter: @filter;
-  backdrop-filter: @filter;
-
-  border: var(--border) solid 2px;
-  border-radius: 2rem;
+  .glass-surface();
+  .mouse-glow();
 
   font-size: 1rem;
 }
@@ -176,7 +156,7 @@ onUnmounted(() => {
   // @note adjustment for mask
   margin-top: -1rem;
 
-  padding: 2rem 4rem 4rem;
+  padding: 2rem 3rem 4rem;
 
   overflow-y: auto;
 

@@ -10,3 +10,8 @@ declare module "octicons:*" {
   import { Component } from "vue";
   export default Component;
 }
+
+/**
+ * Toggle in `vite.config` to support offscreen canvas. Currently disabled due to custom uniforms.
+ */
+declare const USE_OFFSCREEN_CANVAS: boolean;

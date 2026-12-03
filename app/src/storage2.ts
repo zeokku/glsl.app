@@ -16,7 +16,10 @@ export const GLSL_APP_DATABASE_VERSION = 1;
 export const SHADER_STORE_NAME = "shaders";
 export const CACHE_STORE_NAME = "cache";
 
-const openRequest = indexedDB.open(GLSL_APP_DATABASE_NAME, GLSL_APP_DATABASE_VERSION);
+const openRequest = indexedDB.open(
+  GLSL_APP_DATABASE_NAME,
+  GLSL_APP_DATABASE_VERSION
+);
 
 const db = await new Promise<IDBDatabase>((resolve, reject) => {
   // @note newly created or upgraded
@@ -85,7 +88,9 @@ const getShaderStore = () =>
 /**
  * @private
  */
-const shaderStoreRequest = <R extends IDBRequest>(getRequest: (store: IDBObjectStore) => R) => {
+const shaderStoreRequest = <R>(
+  getRequest: (store: IDBObjectStore) => IDBRequest<R>
+) => {
   const store = getShaderStore();
 
   const request = getRequest(store);
@@ -124,9 +129,11 @@ export const deleteShader = async (shaderId: IShader["id"]) => {
 };
 
 export const getShader = async (shaderId: IShader["id"]) => {
-  const { result } = await shaderStoreRequest(s => s.get(shaderId));
+  const { result } = await shaderStoreRequest<IShader | undefined>(s =>
+    s.get(shaderId)
+  );
 
-  return result as IShader | undefined;
+  return result;
 };
 
 export const getAllShaders = async () => {
@@ -185,7 +192,10 @@ export const getCacheSize = async () => {
 
   const { result } = await handleRequest(store.getAll());
 
-  return (result as ICachedModule[]).reduce((size, { code }) => size + code.length, 0);
+  return (result as ICachedModule[]).reduce(
+    (size, { code }) => size + code.length,
+    0
+  );
 };
 
 export const clearCache = () => {

@@ -16,6 +16,9 @@
           input(type="checkbox", v-model="settingValues.offlineShare")
           | {{ t("offline-link") }}
         label
+          input(type="checkbox", v-model="settingValues.uniformsExpanded")
+          | {{ t("uniforms-expanded") }}
+        label
           input(type="checkbox", v-model="settingValues.glowUi")
           | Glow UI
           | {{ " " }}

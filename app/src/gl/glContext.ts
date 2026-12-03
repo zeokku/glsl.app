@@ -9,7 +9,7 @@ let worker: Worker | null;
 let gl: WebGL2RenderingContext;
 
 export const initGl = async (canvas: HTMLCanvasElement | OffscreenCanvas) => {
-  if ("OffscreenCanvas" in window) {
+  if (USE_OFFSCREEN_CANVAS && "OffscreenCanvas" in window) {
     let offscreen: OffscreenCanvas | undefined = (
       canvas as HTMLCanvasElement
     ).transferControlToOffscreen();

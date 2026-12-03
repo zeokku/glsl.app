@@ -81,6 +81,7 @@ select-value: 选择项目
 print-width: 代码显示宽度
 tab-size: 缩进宽度
 offline-link: 用离线方式生成可分享链接
+uniforms-expanded: 默认展开向量和颜色 uniform
 npm: NPM模块源
 cache: 把模块缓存到本地
 cache-tip: (供离线用)

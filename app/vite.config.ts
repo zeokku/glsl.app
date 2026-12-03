@@ -10,7 +10,7 @@ import svg from "vite-svg-loader";
 
 import { minify as minifyHtml } from "html-minifier-terser";
 
-import cssm, { removeCssModulesChunk } from "vite-plugin-vue-css-modules";
+import { cssModules } from "vite-plugin-vue-css-modules";
 
 import { visualizer } from "rollup-plugin-visualizer";
 
@@ -23,7 +23,7 @@ const description =
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
   plugins: [
-    cssm({
+    cssModules({
       scriptTransform: true,
     }) as any,
 
@@ -181,6 +181,13 @@ export default defineConfig(({ command }) => ({
       // @note setting targets didn't change anything
       // targets: browserslistToTargets(browserslist(">= 0.25%")),
     },
+  },
+
+  define: {
+    /**
+     * Toggle to support offscreen canvas. Currently disabled due to custom uniforms.
+     */
+    USE_OFFSCREEN_CANVAS: false,
   },
 
   build: {

@@ -1,15 +1,10 @@
-import defaultVertexShaderCode from "@/default.vert?raw";
 import { addUniformController, beginUniformControllers } from "@/uniformController";
+import { initFullscreenTriangle } from "./fullscreenTriangle";
 
 export let canvasFps = { value: 60 };
 const setFps = (v: number) => (canvasFps.value = v);
 
 let gl: WebGL2RenderingContext;
-
-let positionGlBuffer: WebGLBuffer;
-let uvGlBuffer: WebGLBuffer;
-
-let vertexArray: WebGLVertexArrayObject;
 
 let fragmentShader: WebGLShader;
 
@@ -24,23 +19,7 @@ export const init = (ctx: WebGL2RenderingContext) => {
 
   gl.clearColor(0, 0, 0, 0);
 
-  //#region vertex shader
-
-  const vertexShader = gl.createShader(gl.VERTEX_SHADER)!;
-
-  // attributes are filled vec4(0, 0, 0, 1) by default
-  gl.shaderSource(vertexShader, defaultVertexShaderCode);
-  gl.compileShader(vertexShader);
-
-  let compileSuccess = gl.getShaderParameter(vertexShader, gl.COMPILE_STATUS);
-
-  if (!compileSuccess) {
-    console.log("vertex", gl.getShaderInfoLog(vertexShader));
-  }
-
-  //#endregion
-
-  //#region program
+  const vertexShader = initFullscreenTriangle(gl);
 
   fragmentShader = gl.createShader(gl.FRAGMENT_SHADER)!;
 
@@ -48,53 +27,6 @@ export const init = (ctx: WebGL2RenderingContext) => {
 
   gl.attachShader(program, vertexShader);
   gl.attachShader(program, fragmentShader);
-
-  //#endregion
-
-  positionGlBuffer = gl.createBuffer()!;
-  gl.bindBuffer(gl.ARRAY_BUFFER, positionGlBuffer);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([
-      -1,
-      -1, // bottom left
-      3,
-      -1, // bottom right
-      -1,
-      3, // top left
-    ]),
-    gl.STATIC_DRAW
-  );
-
-  uvGlBuffer = gl.createBuffer()!;
-  gl.bindBuffer(gl.ARRAY_BUFFER, uvGlBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW);
-
-  //#region buffers
-
-  vertexArray = gl.createVertexArray()!;
-
-  gl.bindVertexArray(vertexArray);
-
-  // @note use layout in shader instead
-  // let positionLocation = gl.getAttribLocation(program, 'in_position');
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, positionGlBuffer);
-  // enable position
-  gl.enableVertexAttribArray(0);
-  // attrib pointer works on gl.ARRAY_BUFFER
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-
-  ///
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, uvGlBuffer);
-  // enable uv
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
-
-  ///
-
-  //#endregion
 };
 
 export const updateResolution = (width: number, height: number) => {
@@ -209,8 +141,6 @@ export const updateFragment = (source: string) => {
     // import { TEXTURE_SOURCES_LENGTH } from "./TexturesModal.vue";
     Array.from({ length: /* TEXTURE_SOURCES_LENGTH */ 16 }).map((_, i) => i)
   );
-
-  // gl.bindVertexArray(vertexArray);
 
   let startFrameTime = performance.now();
 

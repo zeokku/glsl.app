@@ -2,7 +2,7 @@
 
 ### Features
 
-- Uniform controls: every active `float`, `vec2`, `vec3`, `vec4` and `bool` uniform gets a control in the floating `Uniforms` pane. Colors get a color picker (guessed by the uniform name). Drag the pane by its title
+- Custom uniforms: besides the built-in ones, you can now declare your own `float`, `vec2`, `vec3`, `vec4` and `bool` uniforms and tweak them in the floating `Uniforms` pane. Colors get a color picker (guessed by the uniform name or set with `@color`). Drag the pane by its title
 - New setting `"Expand vector and color uniforms by default"`. Initially uniform controls are collapsed (2D point handles, color picker), with this setting they will be shown right away.
 
 ### Doc Comments
@@ -22,7 +22,7 @@ uniform vec3 u_background;</code></pre>
 - `@param`: function parameter description
 
 - Tags autocompletion: type `@` or press <kbd><kbd>Ctrl</kbd>+<kbd>Space</kbd></kbd> inside a doc comment
-- `/**` is closed automatically and <kbd>Enter</kbd> continues the comment with `*`
+- `/**` is closed automatically and <kbd><kbd>Enter</kbd></kbd> continues the comment with `*`
 - Invalid tag values are highlighted with warnings
 
 ### Fixes

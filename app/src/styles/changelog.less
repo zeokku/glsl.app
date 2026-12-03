@@ -1,0 +1,124 @@
+@import "./utils.less";
+
+// @note changelog content styles, shared by the changelog modal and the static /about/ page
+// @param @version heading tag of version titles
+// @param @section heading tag of version sections (features, fixes)
+.changelog-content(@version: h2; @section: h3) {
+  font-size: 1.25rem;
+
+  // @note padding of version cards
+  --card-padding: clamp(1.25rem, 4vw, 2.5rem);
+
+  a {
+    // -webkit-link
+    // color: rgb(158, 158, 255);
+    color: color-mix(in oklab, var(--accent) 50%, white);
+  }
+
+  main {
+    display: grid;
+    gap: 1.5rem;
+
+    margin-top: 2rem;
+  }
+
+  // @note every version is wrapped into a card (`wrapSections()` in src/markdown)
+  main > section {
+    .glass-surface();
+    // @note the modal is already blurred, nested backdrop filters only cost performance
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+
+    padding: var(--card-padding);
+
+    @media (width < 650px) {
+      border-radius: 1.25rem;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  @{version} {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+
+    margin-block: 0 1em;
+
+    code {
+      color: hsl(323 60% 70% / 1);
+      font-size: 0.75em;
+
+      background: rgb(27 27 27 / 50%);
+      padding-inline: 0.5em;
+      border: solid #4e4e4e 1px;
+      border-radius: 0.5em;
+    }
+  }
+
+  @{section} {
+    margin-block: 1rem;
+  }
+
+  main {
+    max-width: 50rem;
+  }
+
+  footer {
+    margin-block: 4rem -2rem;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  // li {
+  //   text-wrap-style: balance;
+  // }
+
+  pre {
+    overflow-x: auto;
+
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    padding: 0.75rem 1rem;
+
+    font-size: 0.9rem;
+
+    background: rgb(27 27 27 / 50%);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+
+    code {
+      margin: 0;
+    }
+  }
+
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+
+    padding: 0.2rem 0.3rem;
+
+    color: white;
+    // @note content in top kbd will be muted typically + symbols
+    &:has(> kbd) {
+      color: hsl(0 7% 60% / 1);
+    }
+
+    > kbd {
+      padding-block: 0;
+    }
+
+    font-size: 0.9rem;
+
+    background: hsl(0, 7%, 18.34%);
+    border-radius: 0.5rem;
+
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+  }
+}

@@ -31,6 +31,7 @@ import type {
   Scope,
   AstNode,
   FullySpecifiedTypeNode,
+  DocCommentNode,
 } from "@shaderfrog/glsl-parser/ast";
 import { generate } from "@shaderfrog/glsl-parser";
 import { parse } from "@/parseGlsl";
@@ -75,7 +76,15 @@ import { updateFragment } from "./gl/glContext";
 import { glInitialization } from "./components/Canvas.vue";
 import { isManualRecompilation } from "./components/InfoBar/InfoBar.vue";
 import { capitalize } from "./utils/stringUtils";
-import { additionalUniformDefinitionsData } from "./uniformController";
+import { applyUniformMeta, uniformMeta } from "./uniformController";
+import {
+  docToMarkdown,
+  getDocCommentContext,
+  getDocTagSuggestions,
+  getDocTarget,
+  getParamDoc,
+  parseUniformMeta,
+} from "./utils/docComment";
 
 export { processIncludes };
 export { dependencyRegex } from "@/processIncludes";
@@ -357,6 +366,7 @@ export const init = (container: HTMLElement) => {
   interface BaseDefinition {
     documentation: {
       value: string;
+      supportHtml?: boolean;
     };
 
     range: Range;
@@ -387,6 +397,10 @@ export const init = (container: HTMLElement) => {
        * name => [type, qualifiers]
        */
       params: Map<string, [qualifiers: string[], type: string]>;
+      /**
+       * `/** *\/` comment of the function
+       */
+      doc?: DocCommentNode | undefined;
     }>;
 
     /**
@@ -423,9 +437,20 @@ export const init = (container: HTMLElement) => {
     kind: CustomCompletionItemKind | languages.CompletionItemKind;
   };
 
+  const getDocCommentContextAt = (position: IPosition) =>
+    getDocCommentContext(
+      model.getValueInRange(Range.fromPositions({ lineNumber: 1, column: 1 }, position)),
+      model.getValueInRange(
+        Range.fromPositions(position, model.getFullModelRange().getEndPosition())
+      )
+    );
+
   languages.registerCompletionItemProvider("glsl", {
     provideCompletionItems(curModel, position) {
       if (curModel !== model) return;
+
+      // @note only doc tags are suggested there
+      if (getDocCommentContextAt(position)) return;
 
       let word = model.getWordUntilPosition(position);
       let nextCharAfterWord = model.getValueInRange(
@@ -529,6 +554,60 @@ export const init = (container: HTMLElement) => {
     },
   });
 
+  //#endregion
+
+  //#region doc comment tags autocompletion
+  languages.registerCompletionItemProvider("glsl", {
+    triggerCharacters: ["@"],
+    provideCompletionItems(curModel, position) {
+      if (curModel !== model) return;
+
+      let { lineNumber, column } = position;
+      let lineBefore = model.getValueInRange(new Range(lineNumber, 1, lineNumber, column));
+
+      // @note tags are recognized only at the start of a comment line, so only the comment
+      // decoration and an optional (partially typed) tag may precede the cursor.
+      // "@" is optional, so ctrl+space works on an empty " * " line too
+      let tagMatch = lineBefore.match(/^[ \t]*(?:\/\*\*|\*)?[ \t]*(@?)(\w*)$/);
+      if (!tagMatch) return;
+
+      let context = getDocCommentContextAt(position);
+      if (!context) return;
+
+      let [, at, typed] = tagMatch as unknown as [string, string, string];
+      let hasAt = at === "@";
+
+      let wordAfterLength = model
+        .getLineContent(lineNumber)
+        .slice(column - 1)
+        .match(/^\w*/)![0].length;
+
+      let startColumn = column - typed.length - at.length;
+
+      // @note "insert" keeps the word after the cursor (default insert mode), "replace" overwrites it
+      let range = {
+        insert: new Range(lineNumber, startColumn, lineNumber, column),
+        replace: new Range(lineNumber, startColumn, lineNumber, column + wordAfterLength),
+      };
+
+      let suggestions = getDocTagSuggestions(getDocTarget(context.code), context.existing);
+
+      return {
+        suggestions: suggestions.map((s, i) => ({
+          label: s.label,
+          kind: languages.CompletionItemKind.Keyword,
+          insertText: "@" + s.snippet,
+          insertTextRules: languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          documentation: { value: s.documentation },
+          // @note filter against what's in the range: with or without the typed "@"
+          filterText: hasAt ? s.label : s.label.slice(1),
+          // @note keep the context aware order
+          sortText: i.toString().padStart(2, "0"),
+          range,
+        })),
+      };
+    },
+  });
   //#endregion
 
   //#region property autocompletion
@@ -1256,7 +1335,17 @@ export const init = (container: HTMLElement) => {
 
       let ending = await colorize(");");
 
-      return header + params.join(", ") + ending;
+      let result = header + params.join(", ") + ending;
+
+      if (def.doc) {
+        let paramName = paramEntries[paramIndex]?.[0];
+        let paramDoc = paramName !== undefined ? getParamDoc(def.doc, paramName) : undefined;
+
+        if (paramDoc) result += `\n\n\`${paramName}\` — ${paramDoc}`;
+        if (def.doc.description) result += "\n\n" + def.doc.description;
+      }
+
+      return result;
     };
 
     const createBuiltinHighlight = async (
@@ -2302,6 +2391,7 @@ export const init = (container: HTMLElement) => {
     const buildFunctionDefinitionFromPrototypeNode = ({
       header,
       parameters,
+      doc,
     }: FunctionPrototypeNode) => {
       let returnType = extractTypeString(header.returnType.specifier.specifier);
 
@@ -2337,9 +2427,37 @@ export const init = (container: HTMLElement) => {
         {
           returnType,
           params,
+          doc,
         },
         documentation,
       ] as const;
+    };
+
+    /**
+     * Hover/completion docs of a function: all overload signatures + their doc comments
+     */
+    const buildFunctionDocumentation = (
+      name: string,
+      overloads: FunctionDefinition["overloads"]
+    ) => {
+      let signatures = overloads.map(
+        ({ returnType, params }) =>
+          `${returnType} ${name}(${[...params.entries()]
+            .map(
+              ([paramName, [qualifiers, type]]) =>
+                `${qualifiers.length ? qualifiers.join(" ") + " " : ""}${type} ${paramName}`
+            )
+            .join(", ")});`
+      );
+
+      // @note overloads may share the same comment (e.g. prototype + definition)
+      let docs = [...new Set(overloads.flatMap(o => (o.doc ? [docToMarkdown(o.doc)] : [])))].filter(
+        Boolean
+      );
+
+      return (
+        glslMdWrap(signatures.join("\n\n")) + (docs.length ? "\n\n" + docs.join("\n\n---\n\n") : "")
+      );
     };
 
     /**
@@ -2455,7 +2573,9 @@ export const init = (container: HTMLElement) => {
         dynamicDefinitionsData.length = 0;
         semanticTokensData.length = 0;
 
-        additionalUniformDefinitionsData.clear();
+        uniformMeta.clear();
+
+        let docMarkers: editor.IMarkerData[] = [];
 
         //#region process functions from includes
         // @note do it separately because we don't need location data for semantic tokens inside includes, so we keep only name and definition
@@ -2483,6 +2603,8 @@ export const init = (container: HTMLElement) => {
 
                   documentation: {
                     value: "",
+                    // @note doc comments use html for coloring
+                    supportHtml: true,
                   },
 
                   range: Range.fromPositions(
@@ -2507,9 +2629,8 @@ export const init = (container: HTMLElement) => {
             // sort by number of arguments
             defs = defs.sort((a, b) => a[1].params.size - b[1].params.size);
 
-            // wrap docs in markdown
-            funcDef.documentation.value = glslMdWrap(defs.map(d => d[0]).join("\n\n"));
             funcDef.overloads = defs.map(d => d[1]);
+            funcDef.documentation.value = buildFunctionDocumentation(name, funcDef.overloads);
           }
 
         let globalScopeEditor = editorAst.scopes[0];
@@ -2575,6 +2696,8 @@ export const init = (container: HTMLElement) => {
                     // @note replace def by data from function node (if it was generated by func_prototype with unnamed params)
                     if (r.type === "function") {
                       o.params = overloadDef.params;
+                      // @note prefer the comment of the definition, fall back to the prototype's
+                      o.doc = overloadDef.doc ?? o.doc;
                       // docs order is synced with overloads order, update it if we have proto stored
                       defs[oi][0] = documentation;
                     }
@@ -2595,6 +2718,8 @@ export const init = (container: HTMLElement) => {
 
                   documentation: {
                     value: "",
+                    // @note doc comments use html for coloring
+                    supportHtml: true,
                   },
 
                   range: Range.fromPositions(
@@ -2640,25 +2765,13 @@ export const init = (container: HTMLElement) => {
 
           defs = defs.sort((a, b) => a[1].params.size - b[1].params.size);
 
-          // @todo should be sorted
-          if (defs.length) {
-            let docs = funcDef.documentation;
-
-            if (docs.value) {
-              docs.value = glslMdWrap(
-                // remove ``` md
-                docs.value.replace(/^.+\r?\n|\r?\n.+$/g, "") +
-                  "\n\n" +
-                  defs.map(d => d[0]).join("\n\n")
-              );
-            } else {
-              docs.value = glslMdWrap(defs.map(d => d[0]).join("\n\n"));
-            }
-          }
           // @note concat so we
           // 1) don't overwrite existing defs from includes
           // 2) expand if user defines new overloads for included functions
           funcDef.overloads = funcDef.overloads.concat(defs.map(d => d[1]));
+
+          // @note include signatures go first, then the editor ones
+          funcDef.documentation.value = buildFunctionDocumentation(name, funcDef.overloads);
         }
 
         // console.log('dynamicFunctionDefinitionsData', dynamicFunctionDefinitionsData)
@@ -2701,6 +2814,11 @@ export const init = (container: HTMLElement) => {
                 docs = "\n\n" + editorBuiltins["\0out"];
               }
 
+              if (initializer.doc) {
+                let md = docToMarkdown(initializer.doc);
+                if (md) docs += "\n\n" + md;
+              }
+
               // @todo use loc of name identifier
               let locationStart = binding.initializer.location.start;
 
@@ -2724,6 +2842,8 @@ export const init = (container: HTMLElement) => {
                         ? `${qualifiers.join(" ")} ${type} ${name}`
                         : `${type} ${name}`
                     ) + docs,
+                  // @note doc comments use html for coloring
+                  supportHtml: true,
                 },
 
                 type,
@@ -2754,18 +2874,23 @@ export const init = (container: HTMLElement) => {
               dynamicDefinitionsData.push(def);
 
               if (qualifiers.includes("uniform") && !(name in editorBuiltins)) {
-                additionalUniformDefinitionsData.set(
-                  name,
-                  binding
+                let { meta, warnings } = parseUniformMeta(initializer.doc, type);
 
-                  // (
-                  //   (
-                  //     c.initializer as {
-                  //       specified_type: FullySpecifiedTypeNode;
-                  //     }
-                  //   ).specified_type.specifier.specifier as KeywordNode
-                  // ).token
-                );
+                uniformMeta.set(name, meta);
+
+                // @note offsets of include scopes don't map to the model
+                if (!startLineNumber) {
+                  for (let { offset, length, message } of warnings) {
+                    docMarkers.push({
+                      message,
+                      ...Range.fromPositions(
+                        model.getPositionAt(offset),
+                        model.getPositionAt(offset + length)
+                      ),
+                      severity: MarkerSeverity.Warning,
+                    });
+                  }
+                }
               }
             }
           }
@@ -2826,7 +2951,11 @@ export const init = (container: HTMLElement) => {
           }
         }
 
-        console.log("additionalUniformDefinitionsData", additionalUniformDefinitionsData);
+        // @note separate owner, so compilation markers don't overwrite these
+        editor.setModelMarkers(model, "jsdoc", docMarkers);
+
+        // @note controllers may already be created by compilation before parsing finished
+        applyUniformMeta();
 
         //#endregion
 
@@ -2880,6 +3009,8 @@ export const init = (container: HTMLElement) => {
                         ? `${qualifiers.join(" ")} ${type} ${name}`
                         : `${type} ${name}`
                     ) + docs,
+                  // @note doc comments use html for coloring
+                  supportHtml: true,
                 },
 
                 range: new Range(

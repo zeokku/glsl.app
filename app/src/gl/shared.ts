@@ -1,5 +1,5 @@
 import defaultVertexShaderCode from "@/default.vert?raw";
-import { addUniformController } from "@/uniformController";
+import { addUniformController, beginUniformControllers } from "@/uniformController";
 
 export let canvasFps = { value: 60 };
 const setFps = (v: number) => (canvasFps.value = v);
@@ -158,6 +158,8 @@ export const updateFragment = (source: string) => {
   const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
 
   console.log("shared numUniforms", numUniforms);
+
+  beginUniformControllers();
 
   for (let i = 0; i < numUniforms; i++) {
     const activeInfo = gl.getActiveUniform(program, i)!;

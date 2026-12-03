@@ -63,6 +63,7 @@ editor.defineTheme("glsl-theme", {
     { token: "comment", foreground: "6A9955", fontStyle: "italic" },
     { token: "comment.todo", foreground: "FF6E40", fontStyle: "bold italic" },
     { token: "comment.note", foreground: "EC407A", fontStyle: "bold italic" },
+    { token: "comment.doctag", foreground: "569CD6", fontStyle: "bold italic" },
   ],
   colors: {
     "editor.background": "#0a0118",
@@ -95,13 +96,38 @@ languages.setLanguageConfiguration("glsl", {
     ["[", "]"],
     ["(", ")"],
   ],
-  // @note "brackets" are used by default
-  // autoClosingPairs: [
-  //   { open: "[", close: "]" },
-  //   { open: "{", close: "}" },
-  //   { open: "(", close: ")" },
-  //   // { open: "<", close: ">" },
-  // ],
+  // @note "brackets" are used by default, but we need to list them since we add doc comments
+  autoClosingPairs: [
+    { open: "[", close: "]" },
+    { open: "{", close: "}" },
+    { open: "(", close: ")" },
+    // { open: "<", close: ">" },
+    { open: "/**", close: " */", notIn: ["string"] },
+  ],
+  // @note doc comments continuation, taken from monaco's typescript language configuration
+  onEnterRules: [
+    {
+      // e.g. /** | */
+      beforeText: /^\s*\/\*\*(?!\/)([^\*]|\*(?!\/))*$/,
+      afterText: /^\s*\*\/$/,
+      action: { indentAction: languages.IndentAction.IndentOutdent, appendText: " * " },
+    },
+    {
+      // e.g. /** ...|
+      beforeText: /^\s*\/\*\*(?!\/)([^\*]|\*(?!\/))*$/,
+      action: { indentAction: languages.IndentAction.None, appendText: " * " },
+    },
+    {
+      // e.g.  * ...|
+      beforeText: /^(\t|( {2}))* \*( ([^\*]|\*(?!\/))*)?$/,
+      action: { indentAction: languages.IndentAction.None, appendText: "* " },
+    },
+    {
+      // e.g.  */|
+      beforeText: /^(\t|( {2}))* \*\/\s*$/,
+      action: { indentAction: languages.IndentAction.None, removeText: 1 },
+    },
+  ],
   // @note "autoclosing" is used by default, so we may specify only "brackets"
   // surroundingPairs: [
   //   { open: "{", close: "}" },
@@ -262,6 +288,8 @@ languages.setMonarchTokensProvider("glsl", {
     commentDecorators: [
       [/ *\u0040todo/i, "comment.todo"],
       [/ *\u0040note/i, "comment.note"],
+      // @note doc comment tags used by hovers and uniform controllers
+      [/ *\u0040(?:default|min|max|step|color|vector|param)\b/, "comment.doctag"],
     ],
 
     blockComment: [

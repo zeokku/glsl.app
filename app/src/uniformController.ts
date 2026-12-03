@@ -1,8 +1,13 @@
 import { BindingApi } from "@tweakpane/core";
 import { Pane } from "tweakpane";
 import { getSetting } from "@/settings";
+import { currentShader } from "@/App.vue";
+import type { UniformMeta } from "@/utils/docComment";
 
-export const additionalUniformDefinitionsData = new Map<string, unknown>();
+/**
+ * uniform name => settings from its doc comment, filled by the editor after parsing
+ */
+export const uniformMeta = new Map<string, UniformMeta>();
 
 // @note no container: tweakpane puts the pane into a floating `.tp-dfwv` wrapper on <body>
 const uniformsPane = new Pane({
@@ -85,64 +90,167 @@ const COLOR_RE =
 const NOT_COLOR_RE =
   /(pos|dir|normal|offset|scale|size|resolution|uv|coord|axis|velocity|rotation)/i;
 
-const mapUniformToObject = (label: string, type: number) => {
-  const isColor = COLOR_RE.test(label) && !NOT_COLOR_RE.test(label);
-
-  return (
-    {
-      [WebGL2RenderingContext.FLOAT]: 0,
-      [WebGL2RenderingContext.FLOAT_VEC2]: { x: 0, y: 0 },
-      [WebGL2RenderingContext.FLOAT_VEC3]: isColor ? { r: 0, g: 0, b: 0 } : { x: 0, y: 0, z: 0 },
-      [WebGL2RenderingContext.FLOAT_VEC4]: isColor
-        ? { r: 0, g: 0, b: 0, a: 0 }
-        : { x: 0, y: 0, z: 0, w: 0 },
-      [WebGL2RenderingContext.BOOL]: false,
-    } as const
-  )[type];
+const COMPONENTS: Record<number, number> = {
+  [WebGL2RenderingContext.FLOAT]: 1,
+  [WebGL2RenderingContext.FLOAT_VEC2]: 2,
+  [WebGL2RenderingContext.FLOAT_VEC3]: 3,
+  [WebGL2RenderingContext.FLOAT_VEC4]: 4,
 };
 
-const bindings = new Map<string, BindingApi>();
+type UniformValue = number | boolean | Record<string, number>;
+
+/**
+ * @returns `undefined` for types not supported by the pane
+ */
+const mapUniformToValue = (
+  type: number,
+  isColor: boolean,
+  initial: UniformMeta["default"]
+): UniformValue | undefined => {
+  if (type === WebGL2RenderingContext.BOOL) return typeof initial === "boolean" ? initial : false;
+
+  const components = COMPONENTS[type];
+  if (!components) return;
+
+  const values = Array.isArray(initial) ? initial : [];
+
+  if (components === 1) return values[0] ?? 0;
+
+  // @note vec2 is never a color
+  const keys = (isColor && components > 2 ? "rgba" : "xyzw").slice(0, components);
+
+  return Object.fromEntries([...keys].map((k, i) => [k, values[i] ?? 0]));
+};
+
+const toUniformArgs = (v: UniformValue) => (typeof v === "object" ? Object.values(v) : [v]);
+
+const copyValue = (v: UniformValue): UniformValue => (typeof v === "object" ? { ...v } : v);
+
+/**
+ * description is excluded, so editing the text doesn't reset tweaked values
+ */
+const uniformMetaKey = (m: UniformMeta | undefined) =>
+  JSON.stringify([m?.default, m?.kind, m?.min, m?.max, m?.step]);
+
+type UniformSetter = (v: unknown[]) => void;
+
+interface UniformState {
+  type: number;
+  setter: UniformSetter;
+  binding: BindingApi;
+  target: { value: UniformValue };
+  metaKey: string;
+  generation: number;
+}
+
+/**
+ * label => controller state, kept between recompilations to preserve tweaked values
+ */
+const uniformsState = new Map<string, UniformState>();
+
+/**
+ * incremented on every successful compilation, so we know which controllers are active
+ */
+let generation = 0;
+let stateShaderId: number | undefined;
+
+/**
+ * Must be called before (re)creating controllers for a newly linked program
+ */
+export const beginUniformControllers = () => {
+  generation += 1;
+
+  // @note don't leak tweaked values (and controllers) between shaders
+  const shaderId = currentShader.value.id;
+
+  if (shaderId !== stateShaderId) {
+    stateShaderId = shaderId;
+
+    for (const { binding } of uniformsState.values()) binding.dispose();
+    uniformsState.clear();
+  }
+};
 
 /**
  * OpenGL makes some optimizations to the shader, so that if uniform is not used anywhere it's simply dropped. And it will not be referenced anywhere and won't have its controller until it's actually used in code.
+ *
+ * The value is restored from the previous controller with the same label (if type and doc settings didn't change), otherwise it's initialized from `@default`
  * @param label
- * @param value
+ * @param type
  * @param setter
  */
-export const addUniformController = (
-  label: string,
-  type: number,
-  setter: (v: unknown[]) => void
-) => {
-  const value = mapUniformToObject(label, type)!;
+export const addUniformController = (label: string, type: number, setter: UniformSetter) => {
+  const meta = uniformMeta.get(label);
+  const metaKey = uniformMetaKey(meta);
+  const prev = uniformsState.get(label);
 
-  console.log("add uniform controller", label, value, setter);
+  const isColor = meta?.kind
+    ? meta.kind === "color"
+    : COLOR_RE.test(label) && !NOT_COLOR_RE.test(label);
 
-  if (bindings.has(label)) {
-    bindings.get(label)!.dispose();
-  }
+  const value =
+    prev && prev.type === type && prev.metaKey === metaKey
+      ? copyValue(prev.target.value)
+      : mapUniformToValue(type, isColor, meta?.default);
 
-  let options = { label };
+  prev?.binding.dispose();
+  uniformsState.delete(label);
+
+  if (value === undefined) return;
+
+  console.log("add uniform controller", label, value);
+
+  const options: Record<string, unknown> = { label };
+
+  const limits = Object.fromEntries(
+    (["min", "max", "step"] as const).filter(k => meta?.[k] !== undefined).map(k => [k, meta![k]])
+  );
 
   if (typeof value === "object") {
     // @note read on every (re)creation, so the setting applies on the next compile
-    Object.assign(options, { expanded: getSetting("uniformsExpanded") });
+    options.expanded = getSetting("uniformsExpanded");
+    options.picker = "inline";
+
     if ("r" in value) {
-      Object.assign(options, {
-        picker: "inline",
-        color: { type: "float" },
-      });
+      options.color = { type: "float" };
     } else {
-      Object.assign(options, {
-        picker: "inline",
-        y: { inverted: true },
-      });
+      // @note limits are applied per axis for vectors
+      for (const axis of Object.keys(value)) options[axis] = { ...limits };
+      (options.y as Record<string, unknown>).inverted = true;
     }
+  } else if (typeof value === "number") {
+    Object.assign(options, limits);
   }
 
-  const binding = uniformsPane.addBinding({ value }, "value", options).on("change", ev => {
-    setter(typeof ev.value === "object" ? Object.values(ev.value) : [ev.value]);
+  const target = { value };
+
+  const binding = uniformsPane.addBinding(target, "value", options).on("change", ev => {
+    setter(toUniformArgs(ev.value as UniformValue));
   });
 
-  bindings.set(label, binding);
+  binding.element.title = meta?.description ?? "";
+
+  uniformsState.set(label, { type, setter, binding, target, metaKey, generation });
+
+  // @note linking resets uniforms to 0, so upload restored/default value right away
+  setter(toUniformArgs(value));
+};
+
+/**
+ * Apply updated `uniformMeta` to active controllers: recreate those whose doc settings changed
+ * (so they're reinitialized from the new `@default`), update description for others
+ */
+export const applyUniformMeta = () => {
+  for (const [label, s] of uniformsState) {
+    // @note setters of inactive controllers refer to stale uniform locations
+    if (s.generation !== generation) continue;
+
+    const meta = uniformMeta.get(label);
+
+    if (uniformMetaKey(meta) !== s.metaKey) {
+      addUniformController(label, s.type, s.setter);
+    } else {
+      s.binding.element.title = meta?.description ?? "";
+    }
+  }
 };

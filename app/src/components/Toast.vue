@@ -1,5 +1,6 @@
 <template lang="pug">
-.toast-wrap
+//- @note rendered into document body, outside of #app
+.toast-wrap(data-nosnippet)
   .toast
     CheckCircle
     //- .App__font-shade

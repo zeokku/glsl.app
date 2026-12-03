@@ -1,42 +1,56 @@
 // minimal subset for simple text styling
 export const md = (raw: string) => {
-  return raw
-    .split(/\n{2,}/g)
-    .map(p => {
-      let isHeader = false;
+  return (
+    raw
+      // @note CRLF checkouts (git autocrlf) would never split into blocks otherwise
+      .replace(/\r\n/g, "\n")
+      .split(/\n{2,}/g)
+      .map(p => {
+        let isHeader = false;
 
-      p = p
-        .replace(/^(#+) (.+)/gm, (_, h, title) => {
-          isHeader = true;
+        p = p
+          .replace(/^(#+) (.+)/gm, (_, h, title) => {
+            isHeader = true;
 
-          let l = h.length;
-          return `<h${l}>${title}</h${l}>`;
-        })
-        .replace(/(?:[ \t]*- .*(?:\r?\n)?)+/g, list => {
-          let formatList = (source: string) =>
-            "<ul>" +
-            source
-              .split(/^[ \t]*-/gm)
-              .map(l => l.trim())
-              .filter(Boolean)
-              .map(l => "<li>" + l + "</li>")
-              .join("") +
-            "</ul>\n"; // @note add new line to split nested list from tailing items
+            let l = h.length;
+            return `<h${l}>${title}</h${l}>`;
+          })
+          .replace(/(?:[ \t]*- .*(?:\r?\n)?)+/g, list => {
+            let formatList = (source: string) =>
+              "<ul>" +
+              source
+                .split(/^[ \t]*-/gm)
+                .map(l => l.trim())
+                .filter(Boolean)
+                .map(l => "<li>" + l + "</li>")
+                .join("") +
+              "</ul>\n"; // @note add new line to split nested list from tailing items
 
-          // @note allow only 1 level deep
-          let withNested = list.replace(/(?:[ \t]+- .*(?:\r?\n)?)+/g, formatList);
+            // @note allow only 1 level deep
+            let withNested = list.replace(/(?:[ \t]+- .*(?:\r?\n)?)+/g, formatList);
 
-          return formatList(withNested);
-        })
-        .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/\b_([^_]+)_\b/g, "<i>$1</i>")
-        .replace(/\*\*([^\*]+)\*\*/g, "<b>$1</b>")
-        .replace(
-          /\[(.+?)\]\((.+?)\)/g,
-          (_, title, url) => `<a target="_blank" href="${url}">${title}</a>`
-        );
+            return formatList(withNested);
+          })
+          // @note escape html in code spans, e.g. `#include <$glsl1>`
+          .replace(
+            /`([^`]+)`/g,
+            (_, code: string) =>
+              "<code>" +
+              code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") +
+              "</code>"
+          )
+          .replace(/\b_([^_]+)_\b/g, "<i>$1</i>")
+          .replace(/\*\*([^\*]+)\*\*/g, "<b>$1</b>")
+          .replace(
+            /\[(.+?)\]\((.+?)\)/g,
+            (_, title, url) => `<a target="_blank" href="${url}">${title}</a>`
+          );
 
-      return isHeader ? p : "<p>" + p + "</p>";
-    })
-    .join("");
+        // @note block elements can't be nested in <p>, browser would close it early leaving an empty <p>
+        let isBlock = /^\s*<(ul|ol|pre|div|table|blockquote|video)\b/.test(p);
+
+        return isHeader || isBlock ? p : "<p>" + p + "</p>";
+      })
+      .join("")
+  );
 };

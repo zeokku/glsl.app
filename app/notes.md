@@ -21,7 +21,46 @@ ffmpeg -i $i -vf scale=256:256 icon-1.5-256.png
 - `--tp-container-unit-size` (def 20px) = row/button/input height, doesn't scale with font-size
 - graph monitor: inline `height: calc(var(--cnt-usz) * rows)` on svg, use `rows` param + unit size. `lh` in a custom prop resolves at use site (tweakpane's line-height) unless registered via `@property` as `<length>`
 - labels (`.tp-lblv_l`) inherit font, plain selector works
+- recreating a binding appends it to the end: pass `index` in `addBinding` params. `pane.children` creates new api wrappers on every access, so find the old index by comparing `.element`
 
 # LESS 4 math
 
 division only inside parens: `(193 + 255) / 2` -> `448 / 2` (invalid css, silently). Use `((193 + 255) / 2)`
+
+# glsl-parser fork
+
+- comments are trailing trivia: stored in `whitespace` of the previous token (or `program.wsStart`), never in front of a node. Doc comments (`leadingDoc()` in the grammar) are found by scanning `input` backwards from `location().start.offset` of the rule
+- `input` and `location()` work inside per-parse initializer helpers as long as they're called from an action
+- every `AstNode` union member must have `location` (extend `BaseNode`), otherwise app code that destructures `node.location` from `AstNode` breaks types
+- tests import from `dist/`, so build first: `./build.ps1` then `npx jest`. `tsc` has 7 pre-existing errors in `src/parser/utils.ts`, build still emits
+- restart the vite dev server (`--force` if needed) after rebuilding, the linked parser is used inside the parse worker
+
+# build gotchas
+
+- `src/gl/worker.ts?worker` is bundled even with `USE_OFFSCREEN_CANVAS` off, and the worker build has no vue plugin: modules reachable from `gl/shared.ts` (e.g. `uniformController.ts`) must not import `.vue` files
+- "Element is missing end tag" on a pug template with tag-like text (`//- ... <body> ...`, `Map<string>`) came from vue-macros `namedTemplate`, not the css modules plugin: its pre transform runs `@vue/compiler-dom` `parse()` on the whole SFC in plain html mode, so pug content is parsed as markup and any unclosed `<tag>` throws (void/closed tags and `a < b` pass). Vue's own SFC parser treats pug as raw text. Disabled via `namedTemplate: false` (unused)
+- `pnpm exec vite build` skips gql-gen and the php rename, enough to check the build
+
+# uniforms
+
+- `onChangeModelContent` compiles before the AST parse finishes, so controllers are created before doc comment data exists -> `applyUniformMeta()` after parsing
+- `linkProgram` resets all uniforms to 0: upload the value right after (re)creating a controller
+- uniform locations are invalid after relink: controllers not re-added by the latest compile keep stale setters (hence `generation`)
+
+# monaco
+
+- monarch regex: write `@` as `@`, `@name` is an attribute reference. Claude's Edit tool converts the escape to a literal `@`, so edit those lines with a script
+- default `quickSuggestions` is off in comment tokens, but trigger characters (`@`) and ctrl+space still invoke providers
+- completion `range: { insert, replace }`: default insert mode keeps the word after the cursor
+- hover/completion markdown colors: only `<span style="color:#hex;">` survives the sanitizer and only with `supportHtml: true` on that markdown string
+- overriding `autoClosingPairs` drops the default bracket pairs, list them explicitly
+- `onEnterRules` for doc comments copied from monaco's typescript language config
+
+# changelog md()
+
+- custom minimal renderer (`src/markdown/index.ts`): no fenced code blocks (use raw `<pre><code>`), ` - ` anywhere in a list line starts a nested list, `**...**` pairs across a whole block (blocks are separated by blank lines)
+- it normalizes CRLF (`core.autocrlf` checkouts never split into blocks before), escapes html in code spans and doesn't wrap block elements (`<ul>`, `<pre>`, ...) in `<p>`
+
+# SEO
+
+- Google renders JS and snippets visible text (menu labels). Anything prerendered into `#app` is replaced on mount, `<noscript>` and hidden text don't help. Use `data-nosnippet` on UI chrome and separate crawlable pages for content

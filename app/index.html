@@ -29,7 +29,8 @@
   </head>
 
   <body>
-    <div id="app"></div>
+    <!-- @note keep UI labels out of search snippets, so google uses meta description instead -->
+    <div id="app" data-nosnippet></div>
     <script type="module" src="/src/main.ts"></script>
     <script type="module" src="/src/info.ts"></script>
   </body>

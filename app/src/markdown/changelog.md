@@ -1,3 +1,37 @@
+## Version 1.6 `03 Dec 2026`
+
+### Features
+
+- Uniform controls: every active `float`, `vec2`, `vec3`, `vec4` and `bool` uniform gets a control in the floating `Uniforms` pane. Colors get a color picker (guessed by the uniform name). Drag the pane by its title
+- New setting `"Expand vector and color uniforms by default"`. Initially uniform controls are collapsed (2D point handles, color picker), with this setting they will be shown right away.
+
+### Doc Comments
+
+Uniforms and functions can be documented with JSDoc-like `/** */` comments. Descriptions are shown in hovers, autocompletion and parameter hints, while tags configure uniform controls:
+
+<pre><code>/**
+ * Background color
+ * @default 0.1, 0.2, 0.3
+ * @color
+ */
+uniform vec3 u_background;</code></pre>
+
+- `@default`: initial value, one number per component (`true` or `false` for `bool`)
+- `@min`, `@max`, `@step`: value limits, a `float` with both `@min` and `@max` becomes a slider
+- `@color`, `@vector`: force a color picker or a vector control
+- `@param`: function parameter description
+
+- Tags autocompletion: type `@` or press <kbd><kbd>Ctrl</kbd>+<kbd>Space</kbd></kbd> inside a doc comment
+- `/**` is closed automatically and <kbd>Enter</kbd> continues the comment with `*`
+- Invalid tag values are highlighted with warnings
+
+### Fixes
+
+- Canvas resize handle no longer starts dragging the canvas, and the canvas stays within the viewport
+- Invisible tooltips and text colors in tweak value widgets
+- FPS graph is resized properly
+- Proper app icon in Google search results
+
 ## Version 1.5.2 `05 Jun 2026`
 
 ### Features

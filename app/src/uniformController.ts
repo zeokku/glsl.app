@@ -1,7 +1,6 @@
 import { BindingApi } from "@tweakpane/core";
 import { Pane } from "tweakpane";
 import { getSetting } from "@/settings";
-import { currentShader } from "@/App.vue";
 import type { UniformMeta } from "@/utils/docComment";
 
 /**
@@ -85,6 +84,9 @@ const makeDraggable = (pane: Pane) => {
 
 makeDraggable(uniformsPane);
 
+// @note the floating pane lives on <body>, outside of #app, keep its labels out of search snippets
+uniformsPane.element.parentElement!.setAttribute("data-nosnippet", "");
+
 const COLOR_RE =
   /(colou?r|col$|tint|albedo|diffuse|specular|emissi|ambient|rgba?$|fog|sky|background|bg|fill|stroke|outline|highlight)/i;
 const NOT_COLOR_RE =
@@ -153,6 +155,15 @@ const uniformsState = new Map<string, UniformState>();
  */
 let generation = 0;
 let stateShaderId: number | undefined;
+let activeShaderId: number | undefined;
+
+/**
+ * Set by the editor before compiling, so controllers are reset when switching shaders
+ * @note don't import `currentShader` from App.vue here: this module is reachable from the gl worker bundle, which can't compile .vue files
+ */
+export const setUniformsShaderId = (id: number | undefined) => {
+  activeShaderId = id;
+};
 
 /**
  * Must be called before (re)creating controllers for a newly linked program
@@ -161,10 +172,8 @@ export const beginUniformControllers = () => {
   generation += 1;
 
   // @note don't leak tweaked values (and controllers) between shaders
-  const shaderId = currentShader.value.id;
-
-  if (shaderId !== stateShaderId) {
-    stateShaderId = shaderId;
+  if (activeShaderId !== stateShaderId) {
+    stateShaderId = activeShaderId;
 
     for (const { binding } of uniformsState.values()) binding.dispose();
     uniformsState.clear();
@@ -193,6 +202,12 @@ export const addUniformController = (label: string, type: number, setter: Unifor
       ? copyValue(prev.target.value)
       : mapUniformToValue(type, isColor, meta?.default);
 
+  // @note recreate at the same position, otherwise the binding is appended to the end of the pane.
+  // `children` creates new api wrappers, so compare elements
+  const index = prev
+    ? uniformsPane.children.findIndex(c => c.element === prev.binding.element)
+    : -1;
+
   prev?.binding.dispose();
   uniformsState.delete(label);
 
@@ -201,6 +216,8 @@ export const addUniformController = (label: string, type: number, setter: Unifor
   console.log("add uniform controller", label, value);
 
   const options: Record<string, unknown> = { label };
+
+  if (index >= 0) options.index = index;
 
   const limits = Object.fromEntries(
     (["min", "max", "step"] as const).filter(k => meta?.[k] !== undefined).map(k => [k, meta![k]])

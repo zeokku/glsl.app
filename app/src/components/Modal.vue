@@ -7,7 +7,8 @@ teleport(to="body")
     type="transition",
     @after-leave="visible || $emit('fadeout')"
   )
-    .wrap(v-show="visible", @click="close", role="dialog", aria-modal="true")
+    //- @note teleported outside of #app, so mark it for search snippets separately
+    .wrap(v-show="visible", @click="close", role="dialog", aria-modal="true", data-nosnippet)
       //- @note incorrect bounding box calculation is tied to entering animation (translation + scaling) which calculates the box at the beginning of the animation, while we need the one after animation ends
       .window(ref="modal", @click.stop)
         button.close(@click="close")

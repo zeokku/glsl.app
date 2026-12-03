@@ -31,6 +31,9 @@ export default defineConfig(({ command }) => ({
       plugins: {
         vue: vue(),
       },
+      // @note unused, and its pre transform parses whole SFCs as plain html,
+      // so tag-like text in pug templates (`//- <body>`, `Map<string>`) fails with "Element is missing end tag"
+      namedTemplate: false,
     }),
 
     // removeCssModulesChunk(),

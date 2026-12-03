@@ -76,7 +76,7 @@ import { updateFragment } from "./gl/glContext";
 import { glInitialization } from "./components/Canvas.vue";
 import { isManualRecompilation } from "./components/InfoBar/InfoBar.vue";
 import { capitalize } from "./utils/stringUtils";
-import { applyUniformMeta, uniformMeta } from "./uniformController";
+import { applyUniformMeta, setUniformsShaderId, uniformMeta } from "./uniformController";
 import {
   docToMarkdown,
   getDocCommentContext,
@@ -2482,6 +2482,9 @@ export const init = (container: HTMLElement) => {
       // @note this will trigger shader saving watcher
       currentShader.value!.code = model.getValue();
 
+      // @note before compiling, so uniform controllers of another shader are reset
+      setUniformsShaderId(currentShader.value.id);
+
       let linesContent = model.getLinesContent();
 
       console.time("process-includes-start");
@@ -2815,7 +2818,11 @@ export const init = (container: HTMLElement) => {
               }
 
               if (initializer.doc) {
-                let md = docToMarkdown(initializer.doc);
+                // @note tags are only meaningful for uniforms
+                let md = qualifiers.includes("uniform")
+                  ? docToMarkdown(initializer.doc)
+                  : initializer.doc.description;
+
                 if (md) docs += "\n\n" + md;
               }
 
@@ -2960,6 +2967,33 @@ export const init = (container: HTMLElement) => {
         //#endregion
 
         //#region process scoped vars/consts
+
+        /**
+         * `@param` description of a function parameter
+         * @param scope function scope the parameter belongs to
+         */
+        const findParamDoc = (scope: Scope, paramName: string) => {
+          let references = globalScopeEditor.functions.get(scope.name)?.references ?? [];
+
+          // @note function scope starts at the function header, same as the function node,
+          // so this finds the right overload
+          let fn = references.find(
+            (r): r is FunctionNode =>
+              r.type === "function" && r.location.start.offset === scope.location?.start.offset
+          );
+
+          let paramDoc = getParamDoc(fn?.prototype.doc, paramName);
+          if (paramDoc) return paramDoc;
+
+          // @note fall back to a documented prototype
+          for (let r of references) {
+            if (r.type !== "function_prototype") continue;
+
+            paramDoc = getParamDoc(r.doc, paramName);
+            if (paramDoc) return paramDoc;
+          }
+        };
+
         for (let scope of editorAst.scopes.slice(1)) {
           let { name: scopeName, bindings, types, location } = scope;
 
@@ -2980,6 +3014,8 @@ export const init = (container: HTMLElement) => {
                 // @note it can be null
                 qualifiers =
                   initializer.specified_type.qualifiers?.map((q: KeywordNode) => q.token) ?? [];
+
+                if (initializer.doc?.description) docs = "\n\n" + initializer.doc.description;
               } else if (initializer.type === "parameter_declaration") {
                 type = extractTypeString(initializer.declaration.specifier.specifier);
 
@@ -2988,6 +3024,9 @@ export const init = (container: HTMLElement) => {
                 qualifiers = initializer.qualifier.map((q: KeywordNode) => q.token);
 
                 docs = "\n\n" + `\`${scopeName}\` parameter`;
+
+                let paramDoc = findParamDoc(scope, name);
+                if (paramDoc) docs += "\n\n" + paramDoc;
               } else {
                 console.warn("Unhandled initializer type!", initializer);
 

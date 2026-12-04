@@ -19,6 +19,16 @@ declare module "octicons:*" {
   export default Component;
 }
 
+declare module "📅" {
+  const buildTime: string;
+  export default buildTime;
+}
+
+declare module "🎉" {
+  const versionString: string;
+  export default versionString;
+}
+
 /**
  * Toggle in `vite.config` to support offscreen canvas. Currently disabled due to custom uniforms.
  */

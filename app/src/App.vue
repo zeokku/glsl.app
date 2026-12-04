@@ -28,7 +28,7 @@ import TopControls from "./components/TopControls.vue";
 import Canvas from "./components/Canvas.vue";
 import LoadingIcon from "octicons:clock";
 
-import { shallowRef, watch, defineAsyncComponent, ref } from "vue";
+import { shallowRef, watch, defineAsyncComponent, ref, toRaw } from "vue";
 
 import { initGlowElements } from "./stylingUtils/glow";
 import { getSetting } from "./settings";
@@ -52,7 +52,8 @@ const saveShader = async (immediate?: true) => {
   window.addEventListener("unload", onUnloadPrevent);
 
   // @note clone to avoid race condition isues
-  const shader = { ...currentShader.value! };
+  // @note raw, because nested objects (textures) are reactive proxies, which IndexedDB can't clone
+  const shader = { ...toRaw(currentShader.value) };
 
   const save = async () => {
     const { id } = await updateShader(shader);
@@ -78,7 +79,15 @@ const saveShader = async (immediate?: true) => {
 // @note watcher is deep by default for reactive objects (so it will work on ref.value lol) but not for refs directly - use deep. deep level is relative to ref's value (.value itself is not counted)
 // @note watch only for code and name because it was looped when watching for entire ref object (when assigning created/modified timestamp when saving shader)
 
-watch([() => currentShader.value.name, () => currentShader.value.code], () => saveShader());
+// @note textures object is replaced on every change, so a shallow getter is enough
+watch(
+  [
+    () => currentShader.value.name,
+    () => currentShader.value.code,
+    () => currentShader.value.textures,
+  ],
+  () => saveShader()
+);
 
 // watch(
 //   () => currentShader.value?.code,
@@ -440,8 +449,8 @@ svg {
   --tp-base-font-family: Aileron, sans-serif;
 
   --tp-button-background-color: transparent;
-  --tp-button-background-color-hover: rgba(var(--accent-rgb), 0.3);
-  --tp-button-background-color-focus: rgba(var(--accent-rgb), 0.3);
+  --tp-button-background-color-hover: rgba(var(--accent-rgb), 0.8);
+  --tp-button-background-color-focus: rgba(var(--accent-rgb), 0.67);
   --tp-button-background-color-active: rgba(var(--accent-rgb), 0.7);
   --tp-button-foreground-color: white;
 

@@ -15,7 +15,7 @@ article.App__article.CModal__content
         component.slot.CShadersListModal_Item__view(
           v-if="tex",
           :ref="el => setTextureSourceRef(el, i)",
-          :is="t.isVideo ? 'video' : 'img'",
+          :is="tex.isVideo ? 'video' : 'img'",
           :src="tex",
           v-bind.attr=`tex.isVideo && {
                   loop: true,
@@ -29,18 +29,34 @@ article.App__article.CModal__content
             span
               //- @note because v-for used t as variable it replaced the localization function
               b {{ t("select-media") }}
-              |
-              | {{ t("or-dnd") }}
+              | {{ t("dnd-or-click") }}{{ " " }}
+              link-icon.inline-icon
+              | {{ " " }}{{ t("to-load-from-url") }}
         .CShadersListModal_Item__title
-          span Texture {{ i }}
+          span.url(
+            v-if="slotSourceUrls[i]",
+            :class="{ failed: failedSlots[i] }",
+            :title="failedSlots[i] ? `${t('texture-load-failed')}: ${slotSourceUrls[i]}` : slotSourceUrls[i]"
+          )
+            span.url-head {{ splitUrl(slotSourceUrls[i]).head }}
+            span.url-tail {{ splitUrl(slotSourceUrls[i]).tail }}
+          span(v-else) Texture {{ i }}
+          button.link-button(
+            @click.stop="onLoadFromUrl(i)",
+            :title="t('load-from-url')",
+            :aria-label="t('load-from-url')"
+          )
+            link-icon
 </template>
 
 <script lang="ts">
 import { shallowReactive, watch } from "vue";
 import { glInitialization } from "./Canvas.vue";
 import { updateTexture } from "@/gl/glContext";
+import { currentShader } from "@/App.vue";
 
 import ImageIcon from "octicons:image";
+import LinkIcon from "octicons:link";
 
 // 7.3 Built-In Constants
 // min guaranteed 16 textures
@@ -77,20 +93,159 @@ const setTextureSourceRef = (el: TTextureSource | null, index: number) => {
   if (el) textureSourceRefs[index] = el;
 };
 
+/**
+ * Remote URL of each slot as saved in the current shader
+ */
+const slotSourceUrls = shallowReactive<Array<string | undefined>>(
+  Array.from({ length: TEXTURE_SOURCES_LENGTH })
+);
+const failedSlots = shallowReactive<boolean[]>(
+  Array.from({ length: TEXTURE_SOURCES_LENGTH }, () => false)
+);
+/**
+ * Remote URL whose texture the slot currently holds. Survives shader switches (textures aren't cleared), so the same URL isn't fetched again
+ */
+const loadedUrls = Array.from<string | undefined>({ length: TEXTURE_SOURCES_LENGTH });
+
+const isMediaBlob = (blob: Blob) =>
+  blob.type.startsWith("image/") || blob.type.startsWith("video/");
+
+const setSlotBlob = (index: number, blob: Blob) => {
+  const prevUrl = textureUrlArray[index];
+  if (prevUrl) URL.revokeObjectURL(prevUrl.toString());
+
+  const url: TTextureSourceUrl = new String(URL.createObjectURL(blob));
+  url.isVideo = blob.type.startsWith("video/");
+
+  textureUrlArray[index] = url;
+};
+
+const setShaderTexture = (index: number, url?: string) => {
+  const { [index]: _, ...textures } = currentShader.value.textures ?? {};
+
+  // @note replace the object, so the save watcher in App.vue picks up the change
+  currentShader.value.textures = url ? { ...textures, [index]: url } : textures;
+};
+
+/**
+ * Stop persisting the slot's URL. The texture itself stays
+ */
+const unlinkSlotUrl = (index: number) => {
+  failedSlots[index] = false;
+
+  if (slotSourceUrls[index] === undefined) return;
+
+  slotSourceUrls[index] = undefined;
+  setShaderTexture(index);
+};
+
+const fetchTextureBlob = async (url: string) => {
+  const response = await fetch(url);
+
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+
+  const blob = await response.blob();
+
+  if (!isMediaBlob(blob)) throw new Error(`Not an image or video: ${blob.type || "unknown type"}`);
+
+  return blob;
+};
+
+/**
+ * Splits URL at the last "/", so the file name stays visible while the rest is ellipsized
+ */
+const splitUrl = (url: string) => {
+  const tailStart = url.lastIndexOf("/") + 1;
+
+  return { head: url.slice(0, tailStart), tail: url.slice(tailStart) };
+};
+
 const updateFileUrls = (files: FileList, index: number) => {
   // @note allow multiple files drop, so they will be assigned to next indices
   for (let file of files) {
-    if (!file.type.startsWith("video/") && !file.type.startsWith("image/")) {
+    if (!isMediaBlob(file)) {
       alert(`Slot ${index++} is not a valid texture source!\n${file.type}`);
       continue;
     }
 
-    const url: TTextureSourceUrl = new String(URL.createObjectURL(file));
-    url.isVideo = file.type.startsWith("video/");
+    setSlotBlob(index, file);
+    loadedUrls[index] = undefined;
+    unlinkSlotUrl(index);
 
-    textureUrlArray[index++] = url;
+    index++;
   }
 };
+
+const onLoadFromUrl = async (index: number) => {
+  const input = prompt(t("texture-url-prompt"), slotSourceUrls[index] ?? "");
+
+  if (input === null) return;
+
+  const url = input.trim();
+
+  if (!url) return unlinkSlotUrl(index);
+
+  if (!URL.canParse(url)) return alert(`"${url}" is not a valid URL`);
+
+  const shaderId = currentShader.value.id;
+
+  try {
+    setSlotBlob(index, await fetchTextureBlob(url));
+  } catch (e) {
+    alert(
+      `Failed to load texture from URL. Make sure it's reachable and allows cross-origin requests (CORS).\n\n${e}`
+    );
+
+    return;
+  }
+
+  loadedUrls[index] = url;
+
+  // @note another shader was opened while fetching, keep the texture but don't save it into that shader
+  if (currentShader.value.id !== shaderId) return;
+
+  failedSlots[index] = false;
+  slotSourceUrls[index] = url;
+  setShaderTexture(index, url);
+};
+
+const restoreSlotUrl = async (index: number, url: string) => {
+  slotSourceUrls[index] = url;
+
+  if (loadedUrls[index] === url) return;
+
+  try {
+    const blob = await fetchTextureBlob(url);
+
+    // @note the slot got another source or another shader was opened while fetching
+    if (slotSourceUrls[index] !== url) return;
+
+    setSlotBlob(index, blob);
+    loadedUrls[index] = url;
+  } catch (e) {
+    if (slotSourceUrls[index] !== url) return;
+
+    failedSlots[index] = true;
+
+    console.error(`Failed to load texture ${index} from ${url}`, e);
+  }
+};
+
+// @note textures of the previous shader are kept, only its URLs are detached from the slots
+watch(
+  () => currentShader.value.id,
+  id => {
+    if (id === undefined) return;
+
+    slotSourceUrls.fill(undefined);
+    failedSlots.fill(false);
+
+    for (const [index, url] of Object.entries(currentShader.value.textures ?? {})) {
+      restoreSlotUrl(Number(index), url);
+    }
+  },
+  { immediate: true }
+);
 
 const onDrop = (e: DragEvent, index: number) => {
   if (e.dataTransfer) {
@@ -181,6 +336,9 @@ watch(textureSourceRefs, async () => {
           // @note remove canplay listener, because it will be fired again when video loops
           el.oncanplay = null;
 
+          // @note autoplay may not start while the modal is hidden (e.g. texture restored on startup)
+          el.play();
+
           requestAnimationFrame(async function frame() {
             el.raf = requestAnimationFrame(frame);
 
@@ -261,6 +419,61 @@ watch(textureSourceRefs, async () => {
 
   .dnd & {
     outline-offset: -0.5rem;
+  }
+}
+
+.inline-icon {
+  width: 1em;
+  height: 1em;
+
+  vertical-align: middle;
+}
+
+.url {
+  display: flex;
+  justify-content: center;
+
+  overflow: hidden;
+
+  white-space: nowrap;
+  text-transform: none;
+}
+
+.url-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.url-tail {
+  flex-shrink: 0;
+  max-width: 100%;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.failed {
+  color: hsl(360 69% 60%);
+}
+
+@icon-sz: 1.25em;
+
+.link-button {
+  grid-column: 3;
+
+  display: flex;
+
+  color: gray;
+
+  transition: color 300ms ease-out;
+
+  &:hover {
+    color: var(--glow);
+  }
+
+  svg {
+    width: @icon-sz;
+    height: @icon-sz;
   }
 }
 </style>

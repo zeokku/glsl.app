@@ -97,8 +97,12 @@ address-copied: Address copied into the clipboard
 #endregion
 
 #region textures modal
-# these two are one sentence the reason it's split because 'select-media' is highlighted
+# 'select-media', 'dnd-or-click' and 'to-load-from-url' are one sentence, split because 'select-media' is highlighted and a link icon goes between the last two
 select-media: Select media
-or-dnd: or drag and drop
+dnd-or-click: ", drag and drop or click"
+to-load-from-url: to load from URL
+load-from-url: Load from URL
+texture-url-prompt: "Texture URL (leave empty to remove):"
+texture-load-failed: Failed to load
 
 

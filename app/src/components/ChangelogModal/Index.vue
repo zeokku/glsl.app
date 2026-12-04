@@ -1,5 +1,5 @@
 <template lang="pug">
-article.changelog.CModal__content
+article.changelog.CModal__content(lang="en")
   header
     h1 Changelog
 

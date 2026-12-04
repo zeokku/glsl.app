@@ -165,6 +165,18 @@ watch(useScreen(), ({ w }) => {
   background: rgba(255, 255, 0, 0.5);
 }
 
+// @note marker code links (e.g. "Open an issue") go on their own line without Monaco's parens
+// .marker makes it more specific than Monaco's own rules, whatever the stylesheet order
+.monaco-hover .marker.hover-contents a.code-link {
+  display: block;
+  width: fit-content;
+
+  &::before,
+  &::after {
+    content: none;
+  }
+}
+
 // @note add colors to custom codicons
 .codicon-primitive-square {
   color: orange;

@@ -14,6 +14,7 @@ import {
   Position,
   IMarkdownString,
   IPosition,
+  Uri,
 } from "monaco-editor";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 
@@ -90,6 +91,8 @@ export { processIncludes };
 export { dependencyRegex } from "@/processIncludes";
 
 import("@/format");
+
+const ISSUES_URI = Uri.parse("https://github.com/zeokku/glsl.app/issues");
 
 let updateLineDecorations: ((infoLog?: string | null) => void) | undefined = undefined;
 
@@ -2546,6 +2549,8 @@ export const init = (container: HTMLElement) => {
 
         console.time("parsed-includes");
 
+        let includeParseMarkers: editor.IMarkerData[] = [];
+
         // @note labels O_O
         parse_includes: for (let [line, height, path, code, error] of currentIncludesData) {
           if (error) continue parse_includes;
@@ -2553,7 +2558,24 @@ export const init = (container: HTMLElement) => {
           // @note a broken include (e.g. unbalanced braces across #if branches) only loses its own definitions
           let ast = await parseInclude(path, code!);
 
-          if (!ast) continue parse_includes;
+          if (!ast) {
+            includeParseMarkers.push({
+              message: "Failed to parse the included code, so IntelliSense doesn't know its definitions.",
+              // @note the hover renders an object code as a link after the message; URLs in the message stay plain text
+              code: { value: "Open an issue", target: ISSUES_URI },
+
+              ...new Range(
+                line,
+                model.getLineFirstNonWhitespaceColumn(line),
+                line,
+                model.getLineLastNonWhitespaceColumn(line)
+              ),
+
+              severity: MarkerSeverity.Error,
+            });
+
+            continue parse_includes;
+          }
 
           let globalScope = ast.scopes[0] as Scope & {
             startLineNumber: number;
@@ -2579,6 +2601,9 @@ export const init = (container: HTMLElement) => {
 
           //#endregion
         }
+
+        // @note own owner, so compilation markers ("owner") don't overwrite these
+        editor.setModelMarkers(model, "include-parse", includeParseMarkers);
 
         console.timeEnd("parsed-includes");
 

@@ -1257,18 +1257,30 @@ export const init = (container: HTMLElement) => {
 
         if (!dep || dep.type !== "module" || dep.path[0] === "$") continue;
 
-        let link = dep.path;
+        let path = dep.path;
 
         let lineNumber = lineIndex + 1;
-        let columnNumber = line.indexOf(link) + 1;
+        let columnNumber = line.indexOf(path) + 1;
+
+        // https://github.com/patriciogonzalezvivo/lygia
+
+        const moduleName = path.startsWith("@")
+          ? // @note we can have modules like @namespace/smth
+            path.split("/", 2).join("/")
+          : path.split("/", 1)[0];
+
+        const moduleRefUrl =
+          moduleName === "lygia"
+            ? "https://github.com/patriciogonzalezvivo/lygia"
+            : new URL(moduleName, "https://npmjs.com/package/").toString();
 
         links.push({
           // @note use only package name
-          url: new URL(link.split("/", 2)[0], "https://npmjs.com/package/").toString(),
+          url: moduleRefUrl,
 
-          range: new Range(lineNumber, columnNumber, lineNumber, columnNumber + link.length),
+          range: new Range(lineNumber, columnNumber, lineNumber, columnNumber + path.length),
 
-          tooltip: "Open package on NPM registry",
+          tooltip: "Open package webpage",
         });
       }
 

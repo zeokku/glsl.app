@@ -14,6 +14,7 @@ import {
   Position,
   IMarkdownString,
   IPosition,
+  Uri,
 } from "monaco-editor";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 
@@ -90,6 +91,8 @@ export { processIncludes };
 export { dependencyRegex } from "@/processIncludes";
 
 import("@/format");
+
+const ISSUES_URI = Uri.parse("https://github.com/zeokku/glsl.app/issues");
 
 let updateLineDecorations: ((infoLog?: string | null) => void) | undefined = undefined;
 
@@ -1257,18 +1260,30 @@ export const init = (container: HTMLElement) => {
 
         if (!dep || dep.type !== "module" || dep.path[0] === "$") continue;
 
-        let link = dep.path;
+        let path = dep.path;
 
         let lineNumber = lineIndex + 1;
-        let columnNumber = line.indexOf(link) + 1;
+        let columnNumber = line.indexOf(path) + 1;
+
+        // https://github.com/patriciogonzalezvivo/lygia
+
+        const moduleName = path.startsWith("@")
+          ? // @note we can have modules like @namespace/smth
+            path.split("/", 2).join("/")
+          : path.split("/", 1)[0];
+
+        const moduleRefUrl =
+          moduleName === "lygia"
+            ? "https://github.com/patriciogonzalezvivo/lygia"
+            : new URL(moduleName, "https://npmjs.com/package/").toString();
 
         links.push({
           // @note use only package name
-          url: new URL(link.split("/", 2)[0], "https://npmjs.com/package/").toString(),
+          url: moduleRefUrl,
 
-          range: new Range(lineNumber, columnNumber, lineNumber, columnNumber + link.length),
+          range: new Range(lineNumber, columnNumber, lineNumber, columnNumber + path.length),
 
-          tooltip: "Open package on NPM registry",
+          tooltip: "Open package webpage",
         });
       }
 
@@ -2355,7 +2370,23 @@ export const init = (container: HTMLElement) => {
       });
     })!;
 
-    let includesAstCache = new Map<string, Program>();
+    // @note null marks an include that failed to parse, so it isn't reparsed on every edit
+    let includesAstCache = new Map<string, Program | null>();
+
+    const parseInclude = async (path: string, code: string) => {
+      if (includesAstCache.has(path)) return includesAstCache.get(path)!;
+
+      console.log("parse include", path);
+
+      let ast = await parse(code).catch(() => {
+        console.warn("include failed to parse, skipping it", path);
+        return null;
+      });
+
+      includesAstCache.set(path, ast);
+
+      return ast;
+    };
 
     // @todo move to ast utils?
     const serializeStructNode = (node: StructNode) => {
@@ -2518,16 +2549,32 @@ export const init = (container: HTMLElement) => {
 
         console.time("parsed-includes");
 
+        let includeParseMarkers: editor.IMarkerData[] = [];
+
         // @note labels O_O
         parse_includes: for (let [line, height, path, code, error] of currentIncludesData) {
           if (error) continue parse_includes;
 
-          let ast = includesAstCache.get(path);
+          // @note a broken include (e.g. unbalanced braces across #if branches) only loses its own definitions
+          let ast = await parseInclude(path, code!);
 
           if (!ast) {
-            console.log("parse include", path);
-            ast = await parse(code!);
-            includesAstCache.set(path, ast);
+            includeParseMarkers.push({
+              message: "Failed to parse the included code, so IntelliSense doesn't know its definitions.",
+              // @note the hover renders an object code as a link after the message; URLs in the message stay plain text
+              code: { value: "Open an issue", target: ISSUES_URI },
+
+              ...new Range(
+                line,
+                model.getLineFirstNonWhitespaceColumn(line),
+                line,
+                model.getLineLastNonWhitespaceColumn(line)
+              ),
+
+              severity: MarkerSeverity.Error,
+            });
+
+            continue parse_includes;
           }
 
           let globalScope = ast.scopes[0] as Scope & {
@@ -2554,6 +2601,9 @@ export const init = (container: HTMLElement) => {
 
           //#endregion
         }
+
+        // @note own owner, so compilation markers ("owner") don't overwrite these
+        editor.setModelMarkers(model, "include-parse", includeParseMarkers);
 
         console.timeEnd("parsed-includes");
 

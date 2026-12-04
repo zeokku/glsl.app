@@ -5,6 +5,10 @@ export interface IShader {
 
   name: string;
   code: string;
+  /**
+   * Texture slot index -> remote URL, restored when the shader is opened
+   */
+  textures?: { [index: number]: string };
 
   created: number;
   modified: number;

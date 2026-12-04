@@ -4,12 +4,12 @@
     .view(ref="view")
     .title
       span {{ name }}
-      button(
+      button.delete(
         @click.stop="onDeleteClick",
         :aria-label="t('delete-shader')",
         :title="t('delete-shader')"
       )
-        delete-icon.delete
+        delete-icon
 </template>
 
 <script setup lang="ts">
@@ -111,12 +111,13 @@ onBeforeUnmount(() => {
   // background-color: black;
 }
 
-@icon-sz: 1.25em;
-
 .title {
+  --button-sz: 2rem;
+  --icon-sz: 1.25rem;
+
   display: grid;
   // @todo auto expand title
-  grid-template-columns: @icon-sz 1fr @icon-sz;
+  grid-template-columns: var(--button-sz) 1fr var(--button-sz);
   gap: 0.5em;
   align-items: center;
 
@@ -130,27 +131,54 @@ onBeforeUnmount(() => {
   span {
     grid-column: 2;
   }
+
+  button {
+    // @note although it's automatically assumed, since button goes after span: 2
+    grid-column: 3;
+
+    --button-pad: calc((var(--button-sz) - var(--icon-sz)) / 2);
+    --button-col: var(--b-c, var(--accent));
+
+    padding: var(--button-pad);
+
+    background: hsl(from var(--button-col) h s l / 15%);
+    border-radius: 0.5em;
+    box-shadow: inset 0 0 1px var(--button-col);
+
+    transition: box-shadow 300ms ease-out;
+
+    &:hover {
+      box-shadow: inset 0 0 6px var(--button-col);
+    }
+  }
+
+  svg {
+    // @note prevent bottom line height spacing caused by default inline-block
+    display: block;
+  }
 }
 
 .delete {
-  grid-column: 3;
-
-  fill: currentColor;
-
   color: gray;
 
-  transform-origin: center;
-
-  transition:
-    color 300ms ease-out,
-    transform 300ms ease;
-
   &:hover {
-    transform: scale(1.05);
+    // transform: scale(1.05);
     color: hsl(360 69% 50% / 1);
   }
 
-  height: @icon-sz;
-  width: @icon-sz;
+  --b-c: hsl(360 69% 50% / 1);
+
+  svg {
+    fill: currentColor;
+
+    transform-origin: center;
+
+    transition:
+      color 300ms ease-out,
+      transform 300ms ease;
+
+    height: var(--icon-sz);
+    width: var(--icon-sz);
+  }
 }
 </style>

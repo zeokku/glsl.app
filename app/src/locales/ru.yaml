@@ -95,8 +95,12 @@ address-copied: Адрес скопирован в буфер обмена
 #endregion
 
 #region textures modal
-# these two are one sentence the reason it's split because 'select-media' is highlighted
+# 'select-media', 'dnd-or-click' and 'to-load-from-url' are one sentence, split because 'select-media' is highlighted and a link icon goes between the last two
 select-media: Выбрать медиа
-or-dnd: или перетащите файл сюда
+dnd-or-click: ", перетащите файл или нажмите"
+to-load-from-url: для загрузки по ссылке
+load-from-url: Загрузить по ссылке
+texture-url-prompt: "Ссылка на текстуру (оставьте пустой, чтобы удалить):"
+texture-load-failed: Не удалось загрузить
 
 

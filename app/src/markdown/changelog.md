@@ -2,9 +2,9 @@
 
 ### Features
 
-- Custom uniforms: besides the built-in ones, you can now declare your own `float`, `vec2`, `vec3`, `vec4` and `bool` uniforms and tweak them in the floating `Uniforms` pane. The pane can be dragged around with its header. Colors get a color picker (guessed by the uniform name or set with `@color`). Drag the pane by its title
-- New setting `"Expand vector and color uniforms by default"`. Initially uniform controls are collapsed (2D point handles, color picker), with this setting they will be shown right away.
+- Custom uniforms: besides the built-in ones, you can now declare your own `float`, `vec2`, `vec3`, `vec4` and `bool` uniforms and tweak them in the floating `Uniforms` pane. The pane can be dragged around with its header. Colors get a color picker (guessed by the uniform name or set with `@color`), `vec2` get 2D point controls. Both extended controls can be collapsed and expanded.
   <video src="/media/uniforms_update.webm" autoplay loop muted playsinline style="aspect-ratio: 1200/548; max-width: 100%;"></video>
+- New setting `"Expand vector and color uniforms by default"`. Initially uniform controls are collapsed (2D point handles, color picker). With this setting they will be shown right away.
 - Uniforms and functions can be documented with JSDoc-like `/** */` comments. Descriptions are shown in hovers, autocompletion and parameter hints, while tags configure uniform controls:
   <pre><code>/**
 * Background color
@@ -12,14 +12,17 @@
 * @color
 */
 uniform vec3 u_background;</code></pre>
-- `@default`: initial value, one number per component (`true` or `false` for `bool`)
-- `@min`, `@max`, `@step`: value limits, a `float` with both `@min` and `@max` becomes a slider
-- `@color`, `@vector`: force a color picker or a vector control
-- `@param`: function parameter description
-- Tags autocompletion: type `@` or press <kbd><kbd>Ctrl</kbd>+<kbd>Space</kbd></kbd> inside a doc comment
-- `/**` is closed automatically and <kbd><kbd>Enter</kbd></kbd> continues the comment with&nbsp;`*`
-- Invalid tag values are highlighted with warnings
-- Tutorial shader is now available under `"Info"` -> `"Tutorial"`.
+  - `@default`: initial value, one number per component (`true` or `false` for `bool`)
+  - `@min`, `@max`, `@step`: value limits, a `float` with both `@min` and `@max` becomes a slider
+  - `@color`, `@vector`: optionally force a color picker or a vector control. Most of the time it's guessed automatically by the editor.
+  - `@param`: function parameter description
+  - Tags autocompletion: type `@` or press <kbd><kbd>Ctrl</kbd>+<kbd>Space</kbd></kbd> inside a doc comment
+  - `/**` is closed automatically and <kbd><kbd>Enter</kbd></kbd> continues the comment with&nbsp;`*`
+  - Invalid tag values are highlighted with warnings
+- Texture slots now support loading from URL (one limitation is that remote should set `Access-Control-Allow-Origin`).
+  <video src="/media/texture_url.webm" autoplay loop muted playsinline style="aspect-ratio: 1200/728; max-width: 100%;"></video>
+  Texture URLs are saved to shader definition so they are loaded on app restarts and shader switches.
+- Tutorial shader is now available under `"Info"` -> `"Tutorial"`
 
 ### Fixes
 
@@ -28,17 +31,21 @@ uniform vec3 u_background;</code></pre>
 - FPS graph is resized properly
 - Proper app icon in Google search results
 
+### Disclosure
+
+This update marks partial transition to AI-assisted coding started from the point where Claude picked up from my hand-written pieces for Uniforms pane. Having a solid hand-written base helps a lot, as AI-tools pick up greatly and generate code which meets standards of this repo.
+
 ## Version 1.5.2 `05 Jun 2026`
 
 ### Features
 
-- Updated [welcome shader](https://github.com/zeokku/glsl.app/blob/main/app/src/default.frag) with more tips and info about editor functionality.
+- Updated [welcome shader](https://github.com/zeokku/glsl.app/blob/main/app/src/default.frag) with more tips and info about editor functionality
 
 ### Fixes
 
-- Tweak value widgets are properly displayed;
-- Align info pop-up to the right, so it's accessible on mobile;
-- Modal style fixes and QoL changes.
+- Tweak value widgets are properly displayed
+- Align info pop-up to the right, so it's accessible on mobile
+- Modal style fixes and QoL changes
 
 ## Version 1.5.1 `15 Sep 2025`
 
@@ -46,7 +53,7 @@ uniform vec3 u_background;</code></pre>
 
 - Simplified Chinese localization thanks to [@IM1903](https://github.com/zeokku/glsl.app/pull/35)
 - Language selection in settings
-- Ability to backup entire shader library into single JSON file.<br>`File -> Full Backup`<br>(Turned out Chrome can just randomly wipe IndexedDB on account relogin)
+- Ability to backup entire shader library into single JSON file.<br>`File -> Full Backup`<br>(Turned out Chrome can just randomly wipe IndexedDB on account relogin).
 
 ### Fixes
 
@@ -56,7 +63,7 @@ uniform vec3 u_background;</code></pre>
 
 ### Features
 
-- Code formatting provider. Use <kbd><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></kbd> shortcut, command pallette <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></kbd> or right click -> `"Format Document"`
+- Code formatting provider. Use <kbd><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></kbd> shortcut, command pallette <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></kbd> or right click -> `"Format Document"`.
 - Open shader export dialog shortcut <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd>
 - App scope utility `#include` directives:
   - `#include <$shadertoy>` - compatibility defines for easier import of shaders from Shader Toy
@@ -69,7 +76,7 @@ uniform vec3 u_background;</code></pre>
 
 ### Fixes
 
-Full list of fixes and changes is [available on GitHub](https://github.com/zeokku/glsl.app/pull/33)
+Full list of fixes and changes is [available on GitHub](https://github.com/zeokku/glsl.app/pull/33).
 
 ## Version 1.4 `08 Jan 2024`
 
@@ -93,7 +100,7 @@ To eliminate this issue you need to **disable** `"Hardware Acceleration"` in set
 
 ### Features
 
-- Now users can add up to 16 local textures (supports images and videos) to use inside of shaders. Just drag'n'drop a file (or multiple files at once) into editor view. Alternatively click texture slot and choose a file in a dialog
+- Now users can add up to 16 local textures (supports images and videos) to use inside of shaders. Just drag'n'drop a file (or multiple files at once) into editor view. Alternatively click texture slot and choose a file in a dialog.
 
 <video src="/media/textures_update.webm" autoplay loop muted playsinline style="aspect-ratio: 1130/890; width: 30rem; max-width: 100%;"></video>
 

@@ -2571,7 +2571,8 @@ export const init = (container: HTMLElement) => {
                 model.getLineLastNonWhitespaceColumn(line)
               ),
 
-              severity: MarkerSeverity.Error,
+              // @note the shader still compiles, only IntelliSense is affected
+              severity: MarkerSeverity.Warning,
             });
 
             continue parse_includes;

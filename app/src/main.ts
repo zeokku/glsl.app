@@ -17,6 +17,8 @@ import App from "./App.vue";
 import { vMovable } from "./directives/movable";
 import { getSetting } from "./settings";
 
+import APP_VERSION from "🎉";
+
 declare global {
   var app: HTMLDivElement;
 }
@@ -26,7 +28,7 @@ declare global {
  *
  * 010501 = 1.5.1
  */
-export const currentVersion = "010502";
+export const currentVersion = APP_VERSION;
 
 createApp(App) //
   .use(

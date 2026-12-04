@@ -118,6 +118,30 @@ export default defineConfig(({ command }) => ({
       },
     },
 
+    {
+      name: "app:version",
+      resolveId(source) {
+        if (source === "🎉") {
+          return {
+            id: "🎉",
+            moduleSideEffects: true,
+          };
+        }
+      },
+      async load(id) {
+        if (id === "🎉") {
+          // @note lol i forgot to move import inside of if{} so it was importing package.json for every module apparently
+          const packageJson = await import("./package.json");
+          const version = packageJson.version
+            .split(".")
+            .map(d => d.padStart(2, "0"))
+            .join("");
+
+          return "export default " + JSON.stringify(version);
+        }
+      },
+    },
+
     command === "build" && {
       name: "html:index-meta-php",
       async transformIndexHtml(html, { filename }) {

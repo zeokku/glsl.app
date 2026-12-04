@@ -13,3 +13,8 @@ https://github.com/vitejs/vite/issues/15776#issuecomment-1922121560
 - The cached Playwright Chromium (`ms-playwright/chromium-1071`) is too old for the app (no `Promise.withResolvers`, the page never boots). Use `channel: "msedge"`.
 - Navigate with `waitUntil: "commit"` and wait for `.monaco-editor`: on the dev server the `load` event did not fire within 30 s.
 - A fresh profile opens the changelog modal, which intercepts clicks. Press Escape until no `.CModal__wrap` is visible.
+
+## Include parsing and `#if` branches
+
+- Include code is parsed by `@shaderfrog/glsl-parser` without preprocessing, so both sides of an `#if`/`#else` stay in the text. Lygia's `generative/voronoise` opens a `for (…) {` in each branch and closes it once after `#endif`, so its parse fails. A failing include is now cached as `null` and skipped (`parseInclude` in `editor.ts`); before, it aborted the whole IntelliSense update.
+- The fork's preprocessor (`preprocess(code, { preserveComments: true })`) can't be dropped in yet: it crashes with `null is not an object (evaluating 'node.type')` on a comment after a conditional's identifier (`#ifndef X // note`, found in lygia `math/const`), and `lighting/pbr` fails too. Without `preserveComments` it doesn't crash, but the `/** */` doc comments used for include hovers are lost.

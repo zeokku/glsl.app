@@ -2355,7 +2355,23 @@ export const init = (container: HTMLElement) => {
       });
     })!;
 
-    let includesAstCache = new Map<string, Program>();
+    // @note null marks an include that failed to parse, so it isn't reparsed on every edit
+    let includesAstCache = new Map<string, Program | null>();
+
+    const parseInclude = async (path: string, code: string) => {
+      if (includesAstCache.has(path)) return includesAstCache.get(path)!;
+
+      console.log("parse include", path);
+
+      let ast = await parse(code).catch(() => {
+        console.warn("include failed to parse, skipping it", path);
+        return null;
+      });
+
+      includesAstCache.set(path, ast);
+
+      return ast;
+    };
 
     // @todo move to ast utils?
     const serializeStructNode = (node: StructNode) => {
@@ -2522,13 +2538,10 @@ export const init = (container: HTMLElement) => {
         parse_includes: for (let [line, height, path, code, error] of currentIncludesData) {
           if (error) continue parse_includes;
 
-          let ast = includesAstCache.get(path);
+          // @note a broken include (e.g. unbalanced braces across #if branches) only loses its own definitions
+          let ast = await parseInclude(path, code!);
 
-          if (!ast) {
-            console.log("parse include", path);
-            ast = await parse(code!);
-            includesAstCache.set(path, ast);
-          }
+          if (!ast) continue parse_includes;
 
           let globalScope = ast.scopes[0] as Scope & {
             startLineNumber: number;
